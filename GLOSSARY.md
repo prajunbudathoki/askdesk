@@ -47,6 +47,10 @@ _Avoid_: Chunk, snippet, citation
 One thread between a Visitor and a Workspace, from first message to Closed. A Visitor may have many; a message after Close starts a new one.
 _Avoid_: Chat, ticket, thread, session
 
+**Inbox**:
+The Teammates' list of a Workspace's Conversations.
+_Avoid_: Queue, tickets
+
 **AI answering**:
 The default Conversation state, in which the Assistant replies.
 

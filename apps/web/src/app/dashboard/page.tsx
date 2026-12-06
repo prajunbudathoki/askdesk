@@ -1,15 +1,17 @@
+import { LayoutDashboardIcon } from "lucide-react";
 import type { Metadata } from "next";
+import { EmptyState } from "@/components/dashboard/empty-state";
 
 export const metadata: Metadata = {
-  title: "Dashboard · Ask Desk",
+  title: "Overview · Ask Desk",
 };
 
-export default function DashboardPage() {
+export default function OverviewPage() {
   return (
-    <main className="flex flex-1 flex-col items-center justify-center p-8">
-      <h1 className="text-3xl font-semibold tracking-tight">
-        Hello from the dashboard
-      </h1>
-    </main>
+    <EmptyState
+      icon={<LayoutDashboardIcon />}
+      title="Your Workspace is ready."
+      description="Documents and the chat widget come next."
+    />
   );
 }

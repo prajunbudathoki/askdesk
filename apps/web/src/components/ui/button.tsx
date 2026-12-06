@@ -18,9 +18,9 @@ const buttonVariants = cva(
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
         link: "text-primary underline-offset-4 hover:underline",
         liquid:
-          "btn-sheen rounded-md border-white bg-[linear-gradient(180deg,#fff_0%,#e7e7e7_48%,#cfcfcf_100%)] font-medium tracking-[-0.02em] text-[#111] shadow-[inset_0_1px_0_rgba(255,255,255,0.95)] hover:bg-[linear-gradient(180deg,#fff_0%,#f3f6ff_42%,#d5def2_100%)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_0_22px_rgba(186,208,255,0.35)]",
+          "btn-sheen duration-350 rounded-md border-white bg-[linear-gradient(180deg,#fff_0%,#e7e7e7_48%,#cfcfcf_100%)] font-medium tracking-[-0.02em] text-[#111] shadow-[inset_0_1px_0_rgba(255,255,255,0.95)] hover:bg-[linear-gradient(180deg,#fff_0%,#f3f6ff_42%,#d5def2_100%)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_0_22px_rgba(186,208,255,0.35)]",
         glass:
-          "btn-sheen rounded-md border-[rgba(198,198,198,0.55)] bg-[linear-gradient(135deg,rgba(255,255,255,0.12),rgba(0,0,0,0.5)_46%,rgba(150,170,200,0.1))] font-medium tracking-[-0.02em] text-white backdrop-blur-[16px] hover:border-[rgba(220,230,255,0.8)] hover:shadow-[0_0_24px_rgba(170,200,255,0.28)]",
+          "btn-sheen duration-350 rounded-md border-[rgba(198,198,198,0.55)] bg-[linear-gradient(135deg,rgba(255,255,255,0.12),rgba(0,0,0,0.5)_46%,rgba(150,170,200,0.1))] font-medium tracking-[-0.02em] text-white backdrop-blur-[16px] hover:border-[rgba(220,230,255,0.8)] hover:shadow-[0_0_24px_rgba(170,200,255,0.28)]",
       },
       size: {
         default:

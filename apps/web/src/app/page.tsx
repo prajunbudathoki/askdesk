@@ -3,6 +3,7 @@ import Link from "next/link";
 import "@/components/landing/landing.css";
 import { EntranceMotion } from "@/components/landing/entrance-motion";
 import { instrumentSerif, inter } from "@/components/landing/fonts";
+import { HERO_VIDEO } from "@/components/landing/hero-video";
 import {
   AvatarsIcon,
   DownloadTileIcon,
@@ -16,9 +17,6 @@ export const metadata: Metadata = {
   description:
     "A chat widget that answers from the docs you upload, and hands off to your team when it can't.",
 };
-
-const HERO_VIDEO =
-  "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260818_072341_50851634-bbc3-4c33-9acc-7647d4db44aa.mp4";
 
 const delay = (d: number) => ({ "--d": `${d}s` }) as React.CSSProperties;
 
@@ -74,7 +72,7 @@ export default function Home() {
 
             <div className="hero-actions">
               <Link
-                href="/dashboard"
+                href="/auth/sign-up"
                 className="btn btn-solid appear appear--btn"
                 style={delay(0.96)}
               >

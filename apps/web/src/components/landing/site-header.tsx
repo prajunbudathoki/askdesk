@@ -73,7 +73,7 @@ export function SiteHeader() {
         </nav>
 
         <Link
-          href="/dashboard"
+          href="/auth/sign-up"
           className="btn btn-solid header-cta appear appear--scale"
           style={delay(0.34)}
         >

@@ -20,6 +20,12 @@ export async function DashboardGate({
 }) {
   const session = await getSession();
   if (!session?.user) redirect(SIGN_IN);
+  // Neon enforces verification; this is a second line of defence.
+  if ((session.user as { emailVerified?: boolean }).emailVerified === false) {
+    redirect(
+      `/auth/verify-email?email=${encodeURIComponent(session.user.email)}`,
+    );
+  }
 
   const workspaces = await getWorkspaces();
   if (workspaces.length === 0) redirect("/onboarding/workspace");

@@ -8,14 +8,23 @@ import {
 /** Page title and one-line description at the top of every auth screen. */
 export function AuthHeading({
   title,
+  headingRef,
   children,
 }: {
   title: string;
+  /** Pass to make the heading focusable, for moving focus after an in-place view swap. */
+  headingRef?: React.Ref<HTMLHeadingElement>;
   children?: React.ReactNode;
 }) {
   return (
     <div className="flex flex-col items-center gap-1.5 text-center">
-      <h1 className="text-2xl font-medium tracking-[-0.02em]">{title}</h1>
+      <h1
+        ref={headingRef}
+        tabIndex={headingRef ? -1 : undefined}
+        className="text-2xl font-medium tracking-[-0.02em] outline-none"
+      >
+        {title}
+      </h1>
       {children ? (
         <p className="text-sm text-balance text-muted-foreground">{children}</p>
       ) : null}

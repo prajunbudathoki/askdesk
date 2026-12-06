@@ -1,9 +1,20 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { authClient } from "@/lib/auth/client";
-import { authErrorMessage } from "@/lib/auth/error-messages";
+import {
+  AUTH_ERROR_MESSAGES,
+  authErrorMessage,
+} from "@/lib/auth/error-messages";
 import { absoluteUrl, authHref } from "@/lib/auth/urls";
+
+/** Copy for a Server Action request that rejected (offline is the usual cause). */
+export function actionRequestErrorMessage(err: unknown): string {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    return AUTH_ERROR_MESSAGES.network;
+  }
+  return authErrorMessage(err);
+}
 
 /** Seconds before a code or link can be resent. */
 export const RESEND_COOLDOWN_SECONDS = 30;
@@ -23,6 +34,19 @@ export async function unwrap<T>(promise: Promise<T>): Promise<T> {
     throw (result as { error: unknown }).error;
   }
   return result;
+}
+
+/**
+ * Focuses the returned element once it mounts (when `enabled`). Used on the
+ * heading of a view that replaces another in place, so screen readers and
+ * keyboard users land on the new content instead of a removed button.
+ */
+export function useFocusOnMount<T extends HTMLElement>(enabled = true) {
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    if (enabled) ref.current?.focus();
+  }, [enabled]);
+  return ref;
 }
 
 /** A countdown that blocks resends. `start()` restarts it. */

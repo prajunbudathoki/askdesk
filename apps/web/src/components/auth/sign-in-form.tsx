@@ -14,6 +14,7 @@ import {
 } from "@/components/auth/auth-ui";
 import { focusFirstInvalid } from "@/components/auth/focus-first-invalid";
 import {
+  actionRequestErrorMessage,
   requestMagicLink,
   useGoogleSignIn,
 } from "@/components/auth/use-auth-flows";
@@ -29,10 +30,19 @@ import {
 import { Input } from "@/components/ui/input";
 import type { CallbackError } from "@/lib/auth/error-messages";
 import { authErrorMessage } from "@/lib/auth/error-messages";
-import { emailSchema } from "@/lib/auth/schemas";
+import { emailSchema, formString } from "@/lib/auth/schemas";
 import { authHref } from "@/lib/auth/urls";
+import { withActionFallback } from "@/lib/forms/action-fallback";
 
 const initialState: PasswordFormState = {};
+
+const signInAction = withActionFallback(
+  signInWithPassword,
+  (err, _prev, formData): PasswordFormState => ({
+    formError: actionRequestErrorMessage(err),
+    values: { email: formString(formData, "email") },
+  }),
+);
 
 export function SignInForm({
   redirectTo,
@@ -47,7 +57,7 @@ export function SignInForm({
   const formRef = useRef<HTMLFormElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const [state, formAction, passwordPending] = useActionState(
-    signInWithPassword,
+    signInAction,
     initialState,
   );
   const google = useGoogleSignIn(redirectTo);
@@ -61,7 +71,9 @@ export function SignInForm({
   const [touched, setTouched] = useState(false);
 
   const busy = passwordPending || google.pending || magicPending;
-  const emailError = magicEmailError ?? state.fieldErrors?.email;
+  // Last submit's field errors are stale while the next one is in flight.
+  const fieldErrors = passwordPending ? undefined : state.fieldErrors;
+  const emailError = magicEmailError ?? fieldErrors?.email;
   const formError = magicError ?? google.error ?? state.formError;
 
   async function sendMagicLink() {
@@ -154,7 +166,7 @@ export function SignInForm({
           />
           <FieldError id="email-error">{emailError}</FieldError>
         </Field>
-        <Field data-invalid={state.fieldErrors?.password ? true : undefined}>
+        <Field data-invalid={fieldErrors?.password ? true : undefined}>
           <div className="flex items-center">
             <FieldLabel htmlFor="password">Password</FieldLabel>
             <Link
@@ -169,15 +181,13 @@ export function SignInForm({
             name="password"
             type="password"
             autoComplete="current-password"
-            aria-invalid={state.fieldErrors?.password ? true : undefined}
+            aria-invalid={fieldErrors?.password ? true : undefined}
             aria-describedby={
-              state.fieldErrors?.password ? "password-error" : undefined
+              fieldErrors?.password ? "password-error" : undefined
             }
             className={authInputClass}
           />
-          <FieldError id="password-error">
-            {state.fieldErrors?.password}
-          </FieldError>
+          <FieldError id="password-error">{fieldErrors?.password}</FieldError>
         </Field>
         <Field>
           <Button

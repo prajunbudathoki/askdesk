@@ -14,6 +14,7 @@ import {
 } from "@/components/auth/auth-ui";
 import { focusFirstInvalid } from "@/components/auth/focus-first-invalid";
 import {
+  actionRequestErrorMessage,
   requestMagicLink,
   useGoogleSignIn,
 } from "@/components/auth/use-auth-flows";
@@ -28,10 +29,27 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { authErrorMessage } from "@/lib/auth/error-messages";
-import { emailSchema, nameSchema, PASSWORD_MIN } from "@/lib/auth/schemas";
+import {
+  emailSchema,
+  formString,
+  nameSchema,
+  PASSWORD_MIN,
+} from "@/lib/auth/schemas";
 import { authHref } from "@/lib/auth/urls";
+import { withActionFallback } from "@/lib/forms/action-fallback";
 
 const initialState: PasswordFormState = {};
+
+const signUpAction = withActionFallback(
+  signUpWithPassword,
+  (err, _prev, formData): PasswordFormState => ({
+    formError: actionRequestErrorMessage(err),
+    values: {
+      name: formString(formData, "name"),
+      email: formString(formData, "email"),
+    },
+  }),
+);
 
 type FieldName = "name" | "email" | "password";
 
@@ -40,7 +58,7 @@ export function SignUpForm({ redirectTo }: { redirectTo: string }) {
   const formRef = useRef<HTMLFormElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const [state, formAction, passwordPending] = useActionState(
-    signUpWithPassword,
+    signUpAction,
     initialState,
   );
   const google = useGoogleSignIn(redirectTo);

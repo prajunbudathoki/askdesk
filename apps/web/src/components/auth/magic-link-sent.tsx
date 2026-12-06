@@ -12,6 +12,7 @@ import {
   RESEND_COOLDOWN_SECONDS,
   requestMagicLink,
   useCooldown,
+  useFocusOnMount,
 } from "@/components/auth/use-auth-flows";
 import { Button } from "@/components/ui/button";
 import { FieldDescription, FieldGroup } from "@/components/ui/field";
@@ -29,6 +30,8 @@ export function MagicLinkSent({
   const [pending, setPending] = useState(false);
   const [resent, setResent] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Reached by client navigation from sign-in/sign-up: land focus on the new view.
+  const headingRef = useFocusOnMount<HTMLHeadingElement>();
 
   async function resend() {
     setPending(true);
@@ -47,7 +50,7 @@ export function MagicLinkSent({
 
   return (
     <FieldGroup>
-      <AuthHeading title="Check your email.">
+      <AuthHeading title="Check your email." headingRef={headingRef}>
         We sent a sign-in link to{" "}
         <span className="font-medium wrap-break-word text-foreground">
           {email}

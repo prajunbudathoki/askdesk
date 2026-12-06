@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AuthHeading,
   authButtonClass,
@@ -13,6 +13,7 @@ import {
   RESEND_COOLDOWN_SECONDS,
   unwrap,
   useCooldown,
+  useFocusOnMount,
 } from "@/components/auth/use-auth-flows";
 import { Button } from "@/components/ui/button";
 import {
@@ -37,6 +38,11 @@ export function ForgotPasswordForm() {
   const [resent, setResent] = useState(false);
   const cooldown = useCooldown(RESEND_COOLDOWN_SECONDS);
   const emailRef = useRef<HTMLInputElement>(null);
+  // After "Use a different email", the button that had focus is gone.
+  const [returnedToForm, setReturnedToForm] = useState(false);
+  useEffect(() => {
+    if (returnedToForm && !sentTo) emailRef.current?.focus();
+  }, [returnedToForm, sentTo]);
 
   async function send(address: string, isResend: boolean) {
     setPending(true);
@@ -65,56 +71,26 @@ export function ForgotPasswordForm() {
 
   if (sentTo) {
     return (
-      <FieldGroup>
-        <AuthHeading title="Check your email.">
-          If an account exists for{" "}
-          <span className="font-medium wrap-break-word text-foreground">
-            {sentTo}
-          </span>
-          , we&apos;ve emailed a reset link.
-        </AuthHeading>
-        {resent ? (
-          <FormMessage tone="success">
-            We sent another link. Check your inbox.
-          </FormMessage>
-        ) : null}
-        {error ? <FormMessage>{error}</FormMessage> : null}
-        <div className="flex flex-col gap-3">
-          <Button
-            type="button"
-            variant="glass"
-            disabled={pending || cooldown.active}
-            onClick={() => send(sentTo, true)}
-            className={authButtonClass}
-          >
-            {pending ? <Spinner /> : null}
-            {pending
-              ? "Sending link…"
-              : cooldown.active
-                ? `Resend link in ${cooldown.remaining}s`
-                : "Resend link"}
-          </Button>
-          <FieldDescription className="text-center">
-            <button
-              type="button"
-              className="underline underline-offset-4 hover:text-primary"
-              onClick={() => {
-                setSentTo(null);
-                setResent(false);
-                setError(null);
-              }}
-            >
-              Use a different email
-            </button>{" "}
-            or <Link href="/auth/sign-in">back to sign in</Link>
-          </FieldDescription>
-        </div>
-      </FieldGroup>
+      <ResetLinkSent
+        sentTo={sentTo}
+        resent={resent}
+        error={error}
+        pending={pending}
+        cooldown={cooldown}
+        onResend={() => send(sentTo, true)}
+        onUseDifferentEmail={() => {
+          setSentTo(null);
+          setResent(false);
+          setError(null);
+          setReturnedToForm(true);
+        }}
+      />
     );
   }
 
   return (
     <form
+      method="post"
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
@@ -172,5 +148,69 @@ export function ForgotPasswordForm() {
         </Field>
       </FieldGroup>
     </form>
+  );
+}
+
+/** Replaces the form in place once a link is sent; focus moves to its heading. */
+function ResetLinkSent({
+  sentTo,
+  resent,
+  error,
+  pending,
+  cooldown,
+  onResend,
+  onUseDifferentEmail,
+}: {
+  sentTo: string;
+  resent: boolean;
+  error: string | null;
+  pending: boolean;
+  cooldown: ReturnType<typeof useCooldown>;
+  onResend: () => void;
+  onUseDifferentEmail: () => void;
+}) {
+  const headingRef = useFocusOnMount<HTMLHeadingElement>();
+  return (
+    <FieldGroup>
+      <AuthHeading title="Check your email." headingRef={headingRef}>
+        If an account exists for{" "}
+        <span className="font-medium wrap-break-word text-foreground">
+          {sentTo}
+        </span>
+        , we&apos;ve emailed a reset link.
+      </AuthHeading>
+      {resent ? (
+        <FormMessage tone="success">
+          We sent another link. Check your inbox.
+        </FormMessage>
+      ) : null}
+      {error ? <FormMessage>{error}</FormMessage> : null}
+      <div className="flex flex-col gap-3">
+        <Button
+          type="button"
+          variant="glass"
+          disabled={pending || cooldown.active}
+          onClick={onResend}
+          className={authButtonClass}
+        >
+          {pending ? <Spinner /> : null}
+          {pending
+            ? "Sending link…"
+            : cooldown.active
+              ? `Resend link in ${cooldown.remaining}s`
+              : "Resend link"}
+        </Button>
+        <FieldDescription className="text-center">
+          <button
+            type="button"
+            className="underline underline-offset-4 hover:text-primary"
+            onClick={onUseDifferentEmail}
+          >
+            Use a different email
+          </button>{" "}
+          or <Link href="/auth/sign-in">back to sign in</Link>
+        </FieldDescription>
+      </div>
+    </FieldGroup>
   );
 }

@@ -66,7 +66,11 @@ export function VerifyEmailForm({
   // A code was just sent (by sign-up or sign-in), so start on cooldown.
   const cooldown = useCooldown(RESEND_COOLDOWN_SECONDS, true);
   const inFlight = useRef(false);
+  const resendInFlight = useRef(false);
+  // The current code is dead (expired / too many tries) until a resend succeeds.
+  const [needsNewCode, setNeedsNewCode] = useState(false);
   const otpRef = useRef<HTMLInputElement>(null);
+  const resendRef = useRef<HTMLButtonElement>(null);
 
   async function verify(code: string) {
     if (inFlight.current || done) return;
@@ -94,6 +98,7 @@ export function VerifyEmailForm({
     } catch (e) {
       const kind = classifyAuthError(e);
       setError({ kind, message: authErrorMessage(e) });
+      if (NEEDS_NEW_CODE.includes(kind)) setNeedsNewCode(true);
       setOtp("");
       setPending(false);
       inFlight.current = false;
@@ -101,6 +106,8 @@ export function VerifyEmailForm({
   }
 
   async function resend() {
+    if (resendInFlight.current) return;
+    resendInFlight.current = true;
     setShowSignInNotice(false);
     setResendPending(true);
     setError(null);
@@ -114,23 +121,31 @@ export function VerifyEmailForm({
       );
       setOtp("");
       setResent(true);
+      setNeedsNewCode(false);
       cooldown.start();
     } catch (e) {
       setError({ kind: classifyAuthError(e), message: authErrorMessage(e) });
     } finally {
+      resendInFlight.current = false;
       setResendPending(false);
     }
   }
 
-  const codeIsDead = error ? NEEDS_NEW_CODE.includes(error.kind) : false;
+  const codeIsDead = needsNewCode;
+  // A dead code can't wait out the cooldown: the only way forward is a new one.
+  const resendLocked = cooldown.active && !codeIsDead;
 
   // The input is disabled while verifying; give focus back so they can retype.
   useEffect(() => {
-    if (!pending && !codeIsDead) otpRef.current?.focus();
+    if (pending) return;
+    // A dead code disables the input; Resend is the next step, so focus it.
+    if (codeIsDead) resendRef.current?.focus();
+    else otpRef.current?.focus();
   }, [pending, codeIsDead]);
 
   return (
     <form
+      method="post"
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
@@ -208,16 +223,17 @@ export function VerifyEmailForm({
             {pending ? "Verifying…" : "Verify email"}
           </Button>
           <Button
+            ref={resendRef}
             type="button"
             variant="glass"
-            disabled={resendPending || cooldown.active || pending}
+            disabled={resendPending || resendLocked || pending}
             onClick={resend}
             className={authButtonClass}
           >
             {resendPending ? <Spinner /> : null}
             {resendPending
               ? "Sending code…"
-              : cooldown.active
+              : resendLocked
                 ? `Resend code in ${cooldown.remaining}s`
                 : "Resend code"}
           </Button>

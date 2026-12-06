@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AuthFrame } from "@/components/auth/auth-frame";
+import { SwitchAccount } from "@/components/onboarding/switch-account";
 import { WorkspaceForm } from "@/components/onboarding/workspace-form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getSession, getWorkspaces } from "@/lib/auth/session";
@@ -18,7 +19,12 @@ async function WorkspaceStep() {
   if (!session?.user) redirect(SIGN_IN);
   const workspaces = await getWorkspaces();
   if (workspaces.length > 0) redirect("/dashboard");
-  return <WorkspaceForm />;
+  return (
+    <div className="flex flex-col gap-6">
+      <WorkspaceForm />
+      <SwitchAccount email={session.user.email} />
+    </div>
+  );
 }
 
 function WorkspaceStepSkeleton() {

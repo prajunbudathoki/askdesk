@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import {
   type CreateWorkspaceState,
   createWorkspace,
@@ -13,13 +13,40 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { AUTH_ERROR_MESSAGES } from "@/lib/auth/error-messages";
+import { withActionFallback } from "@/lib/forms/action-fallback";
 import { WORKSPACE_NAME_MAX } from "@/lib/onboarding/schema";
 
 const INITIAL: CreateWorkspaceState = {};
 
+const createWorkspaceAction = withActionFallback(
+  createWorkspace,
+  (err, _prev, formData): CreateWorkspaceState => {
+    const raw = formData.get("name");
+    const offline =
+      err instanceof TypeError ||
+      (typeof navigator !== "undefined" && navigator.onLine === false);
+    return {
+      error: offline
+        ? AUTH_ERROR_MESSAGES.network
+        : "Couldn't create your Workspace. Please try again.",
+      name: typeof raw === "string" ? raw : "",
+    };
+  },
+);
+
 export function WorkspaceForm() {
-  const [state, formAction, pending] = useActionState(createWorkspace, INITIAL);
+  const [state, formAction, pending] = useActionState(
+    createWorkspaceAction,
+    INITIAL,
+  );
   const invalid = Boolean(state.error);
+  const nameRef = useRef<HTMLInputElement>(null);
+
+  // The input is disabled while submitting, so focus drops; return it on error.
+  useEffect(() => {
+    if (state.error) nameRef.current?.focus();
+  }, [state]);
 
   return (
     <form action={formAction} className="flex flex-col gap-6" noValidate>
@@ -36,6 +63,7 @@ export function WorkspaceForm() {
         <Field data-invalid={invalid || undefined}>
           <FieldLabel htmlFor="workspace-name">Workspace name</FieldLabel>
           <Input
+            ref={nameRef}
             id="workspace-name"
             name="name"
             autoComplete="organization"

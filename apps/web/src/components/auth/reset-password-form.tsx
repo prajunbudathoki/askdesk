@@ -11,7 +11,7 @@ import {
   Spinner,
 } from "@/components/auth/auth-ui";
 import { focusFirstInvalid } from "@/components/auth/focus-first-invalid";
-import { unwrap } from "@/components/auth/use-auth-flows";
+import { unwrap, useFocusOnMount } from "@/components/auth/use-auth-flows";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -33,10 +33,19 @@ import {
 import { authHref } from "@/lib/auth/urls";
 
 /** Shown for `?error=INVALID_TOKEN`, a missing token, or a token rejected on submit. */
-export function ResetLinkInvalid() {
+export function ResetLinkInvalid({
+  focusHeading = false,
+}: {
+  /** True when this replaces the form in place, so focus follows the swap. */
+  focusHeading?: boolean;
+}) {
+  const headingRef = useFocusOnMount<HTMLHeadingElement>(focusHeading);
   return (
     <FieldGroup>
-      <AuthHeading title="Link expired.">
+      <AuthHeading
+        title="Link expired."
+        headingRef={focusHeading ? headingRef : undefined}
+      >
         This reset link has expired or is invalid.
       </AuthHeading>
       <div className="flex flex-col gap-3">
@@ -66,7 +75,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
   const [errors, setErrors] = useState<FieldErrors<FieldName>>({});
   const [formError, setFormError] = useState<string | null>(null);
 
-  if (invalidToken) return <ResetLinkInvalid />;
+  if (invalidToken) return <ResetLinkInvalid focusHeading />;
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -109,7 +118,12 @@ export function ResetPasswordForm({ token }: { token: string }) {
   const invalid = (f: FieldName) => (errors[f] ? true : undefined);
 
   return (
-    <form noValidate onSubmit={onSubmit} className="flex flex-col gap-6">
+    <form
+      method="post"
+      noValidate
+      onSubmit={onSubmit}
+      className="flex flex-col gap-6"
+    >
       <FieldGroup>
         <AuthHeading title="Choose a new password.">
           You&apos;ll use it to sign in to Ask Desk.

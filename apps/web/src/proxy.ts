@@ -15,26 +15,24 @@ export async function proxy(request: NextRequest) {
   const location = response.headers.get("location");
   if (response.status >= 300 && response.status < 400 && location) {
     const target = new URL(location, request.url);
-    if (
-      target.pathname === LOGIN_URL &&
-      !target.searchParams.has("redirectTo")
-    ) {
+    if (target.pathname === LOGIN_URL) {
+      // Neon copies the request's query onto the login URL, including any
+      // attacker-supplied redirectTo: always replace it with a validated path.
       const wanted = safeRedirectPath(
         request.nextUrl.pathname + request.nextUrl.search,
         "",
       );
-      if (wanted) {
-        target.searchParams.set("redirectTo", wanted);
-        const redirect = NextResponse.redirect(target);
-        for (const cookie of response.cookies.getAll())
-          redirect.cookies.set(cookie);
-        return redirect;
-      }
+      target.searchParams.delete("redirectTo");
+      if (wanted) target.searchParams.set("redirectTo", wanted);
+      const redirect = NextResponse.redirect(target);
+      for (const cookie of response.cookies.getAll())
+        redirect.cookies.set(cookie);
+      return redirect;
     }
   }
   return response;
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.svg).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon\\.svg$).*)"],
 };

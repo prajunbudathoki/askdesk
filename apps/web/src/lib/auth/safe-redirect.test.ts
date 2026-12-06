@@ -16,6 +16,11 @@ describe("safeRedirectPath", () => {
     "",
     "dashboard",
     "/auth/sign-in",
+    "/.//evil.com",
+    "/..//evil.com",
+    "/a/..//evil.com",
+    "/%2e//evil.com",
+    "/%2e%2e//evil.com",
   ])("rejects %j", (v) => {
     expect(safeRedirectPath(v)).toBe("/dashboard");
   });

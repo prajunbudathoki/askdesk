@@ -18,6 +18,10 @@ export function safeRedirectPath(
     const base = "http://placeholder.invalid";
     const url = new URL(value, base);
     if (url.origin !== base) return fallback;
+    // Dot segments normalise away ("/.//evil.com" -> "//evil.com"): re-check.
+    if (url.pathname.startsWith("//") || url.pathname.includes("\\")) {
+      return fallback;
+    }
     if (url.pathname === "/auth" || url.pathname.startsWith("/auth/")) {
       return fallback;
     }

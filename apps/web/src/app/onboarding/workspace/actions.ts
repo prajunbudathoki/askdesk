@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import { redirect } from "next/navigation";
 import { organizations } from "@/lib/auth/organizations";
 import { auth } from "@/lib/auth/server";
+import { ensureWorkspaceRow } from "@/lib/db/workspaces";
 import {
   classifyCreateWorkspaceError,
   workspaceNameSchema,
@@ -85,6 +86,13 @@ export async function createWorkspace(
       error: failure === "rate-limited" ? RATE_LIMITED : GENERIC_ERROR,
       name,
     };
+  }
+
+  try {
+    await ensureWorkspaceRow(result.data.id, result.data.name);
+  } catch (err) {
+    // Not fatal: the dashboard creates the row on first load.
+    console.error("[onboarding] workspaces insert failed", err);
   }
 
   // create() doesn't refresh the signed session_data cookie; setActive does,

@@ -1,6 +1,7 @@
-import { LayoutDashboardIcon } from "lucide-react";
 import type { Metadata } from "next";
-import { EmptyState } from "@/components/dashboard/empty-state";
+import { Suspense } from "react";
+import { OverviewTiles, OverviewTilesSkeleton } from "./overview-tiles";
+import { SetupChecklist } from "./setup-checklist";
 
 export const metadata: Metadata = {
   title: "Overview · Ask Desk",
@@ -8,10 +9,12 @@ export const metadata: Metadata = {
 
 export default function OverviewPage() {
   return (
-    <EmptyState
-      icon={<LayoutDashboardIcon />}
-      title="Your Workspace is ready."
-      description="Documents and the chat widget come next."
-    />
+    <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 p-4 md:p-6">
+      <h1 className="font-semibold text-xl tracking-tight">Overview</h1>
+      <Suspense fallback={<OverviewTilesSkeleton />}>
+        <OverviewTiles />
+      </Suspense>
+      <SetupChecklist />
+    </div>
   );
 }

@@ -23,6 +23,7 @@ export function SidebarBrand({ workspaceName }: { workspaceName: string }) {
       <SidebarMenuItem>
         <SidebarMenuButton
           size="lg"
+          tooltip={workspaceName}
           render={<Link href="/dashboard" />}
           className="gap-2.5"
         >
@@ -55,7 +56,7 @@ export function AppSidebar({
   workspaceName: string;
 }) {
   return (
-    <Sidebar collapsible="offcanvas" {...props}>
+    <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
         <SidebarBrand workspaceName={workspaceName} />
       </SidebarHeader>

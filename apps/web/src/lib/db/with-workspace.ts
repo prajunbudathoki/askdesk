@@ -1,3 +1,4 @@
+import "server-only";
 import type { DB } from "@db/types";
 import { Pool } from "@neondatabase/serverless";
 import {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { firstParam, inboxHref, STATE_TEXT } from "./view";
+import { firstParam, inboxHref, previewPrefix, STATE_TEXT } from "./view";
 
 describe("inboxHref", () => {
   it("omits the default tab", () => {
@@ -25,5 +25,18 @@ describe("firstParam", () => {
 describe("STATE_TEXT", () => {
   it("writes the Closed label in muted, never in its mark color", () => {
     expect(STATE_TEXT.closed).toBe("text-muted-foreground");
+  });
+});
+
+describe("previewPrefix", () => {
+  it("prefixes the viewer's own Conversation by id", () => {
+    expect(previewPrefix("teammate", "t1", "t1")).toBe("You: ");
+    expect(previewPrefix("teammate", "t2", "t1")).toBe("");
+    expect(previewPrefix("teammate", null, "t1")).toBe("");
+  });
+  it("labels the Assistant and leaves Visitors bare", () => {
+    expect(previewPrefix("assistant", "t1", "t1")).toBe("Assistant: ");
+    expect(previewPrefix("visitor", "t1", "t1")).toBe("");
+    expect(previewPrefix(null, "t1", "t1")).toBe("");
   });
 });

@@ -1,4 +1,4 @@
-import type { ConversationState } from "@askdesk/core";
+import type { ConversationState, MessageSender } from "@askdesk/core";
 import type { InboxTab } from "./tabs";
 
 /** UI labels for Conversation states (GLOSSARY terms). */
@@ -41,4 +41,18 @@ export function firstParam(
   value: string | string[] | undefined,
 ): string | undefined {
   return Array.isArray(value) ? value[0] : value;
+}
+
+/**
+ * Sender prefix for a list preview. "You: " only when the Teammate message is
+ * from a Conversation the viewer is handling.
+ */
+export function previewPrefix(
+  sender: MessageSender | null,
+  handlingTeammateId: string | null,
+  viewerId: string,
+): string {
+  if (sender === "assistant") return "Assistant: ";
+  if (sender === "teammate" && handlingTeammateId === viewerId) return "You: ";
+  return "";
 }

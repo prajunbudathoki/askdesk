@@ -11,10 +11,8 @@ import {
 import { withWorkspace } from "@/lib/db/with-workspace";
 import { relativeTime, visitorLabel } from "@/lib/inbox/format";
 import { INBOX_TAB_ORDER, INBOX_TABS, type InboxTab } from "@/lib/inbox/tabs";
-import { inboxHref, STATE_LABEL } from "@/lib/inbox/view";
-import { StateDot } from "./state-badge";
-
-const SENDER_PREFIX = { teammate: "You: ", assistant: "Assistant: " } as const;
+import { inboxHref, previewPrefix, STATE_LABEL } from "@/lib/inbox/view";
+import { StateBadge, StateDot } from "./state-badge";
 
 /** Tabs with counts, then the selected tab's Conversations. Reads the DB. */
 export async function ConversationList({
@@ -49,7 +47,7 @@ export async function ConversationList({
                 item={item}
                 tab={tab}
                 selected={item.id === selectedId}
-                viewerName={teammate.name}
+                viewerId={teammate.id}
                 now={now}
               />
             </li>
@@ -108,23 +106,20 @@ function ConversationRow({
   item,
   tab,
   selected,
-  viewerName,
+  viewerId,
   now,
 }: {
   item: ConversationListItem;
   tab: InboxTab;
   selected: boolean;
-  viewerName: string;
+  viewerId: string;
   now: Date;
 }) {
-  const prefix =
-    item.previewSender === "teammate"
-      ? item.handlingTeammateName === viewerName
-        ? SENDER_PREFIX.teammate
-        : ""
-      : item.previewSender === "assistant"
-        ? SENDER_PREFIX.assistant
-        : "";
+  const prefix = previewPrefix(
+    item.previewSender,
+    item.handlingTeammateId,
+    viewerId,
+  );
   const time =
     tab === "waiting" && item.handedOffAt
       ? item.handedOffAt
@@ -144,6 +139,7 @@ function ConversationRow({
         <span className="min-w-0 flex-1 truncate text-sm font-medium">
           {visitorLabel(item.visitorLabelNumber)}
         </span>
+        {tab === "open" ? <StateBadge state={item.state} /> : null}
         <time
           dateTime={time.toISOString()}
           className="shrink-0 text-xs text-muted-foreground tabular-nums"

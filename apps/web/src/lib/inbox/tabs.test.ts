@@ -1,6 +1,12 @@
 import { conversationState } from "@askdesk/core";
 import { describe, expect, it } from "vitest";
-import { INBOX_TAB_ORDER, INBOX_TABS, parseTab, tabForState } from "./tabs";
+import {
+  INBOX_TAB_ORDER,
+  INBOX_TABS,
+  parseTab,
+  tabAfterReply,
+  tabForState,
+} from "./tabs";
 
 describe("parseTab", () => {
   it("defaults to Waiting", () => {
@@ -53,5 +59,16 @@ describe("INBOX_TABS", () => {
     for (const tab of INBOX_TAB_ORDER) {
       expect(INBOX_TABS[tab].empty.length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("tabAfterReply", () => {
+  it("stays in tabs that show Human Conversations", () => {
+    expect(tabAfterReply("open")).toBe("open");
+    expect(tabAfterReply("mine")).toBe("mine");
+  });
+  it("follows the Conversation to Open from other tabs", () => {
+    expect(tabAfterReply("waiting")).toBe("open");
+    expect(tabAfterReply("closed")).toBe("open");
   });
 });

@@ -65,3 +65,11 @@ export function tabForState(state: ConversationState): InboxTab {
   if (state === "closed") return "closed";
   return "open";
 }
+
+/**
+ * Where to follow a Conversation after a Teammate reply. A reply moves it to
+ * `human`, which shows in Open and Mine; from any other tab, go to Open.
+ */
+export function tabAfterReply(tab: InboxTab): InboxTab {
+  return tab === "open" || tab === "mine" ? tab : "open";
+}

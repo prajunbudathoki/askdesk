@@ -92,7 +92,11 @@ export async function ConversationView({
             This Conversation is closed.
           </p>
         ) : (
-          <Composer key={conversation.id} conversationId={conversation.id} />
+          <Composer
+            key={conversation.id}
+            conversationId={conversation.id}
+            tab={tab}
+          />
         )}
       </section>
 

@@ -26,6 +26,7 @@ export type ConversationListItem = {
   lastMessageAt: Date;
   handedOffAt: Date | null;
   closedAt: Date | null;
+  handlingTeammateId: string | null;
   handlingTeammateName: string | null;
 };
 
@@ -143,6 +144,7 @@ export async function listConversations(
       "c.last_message_at",
       "c.handed_off_at",
       "c.closed_at",
+      "c.handling_teammate_id",
       "c.handling_teammate_name",
       "v.label_number",
       "last.body as preview",
@@ -169,6 +171,7 @@ export async function listConversations(
     lastMessageAt: r.last_message_at,
     handedOffAt: r.handed_off_at,
     closedAt: r.closed_at,
+    handlingTeammateId: r.handling_teammate_id,
     handlingTeammateName: r.handling_teammate_name,
   }));
 }

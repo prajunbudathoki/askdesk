@@ -50,7 +50,7 @@ function TileBody({ tile, waiting }: { tile: Tile; waiting?: boolean }) {
         {waiting && (
           <ArrowRightIcon
             aria-hidden
-            className="ml-auto size-3.5 transition-transform group-hover:translate-x-0.5"
+            className="ml-auto size-3.5 transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none"
           />
         )}
       </span>

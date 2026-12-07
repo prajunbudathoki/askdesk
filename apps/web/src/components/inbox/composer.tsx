@@ -1,14 +1,24 @@
 "use client";
 
 import { RotateCwIcon, SendIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition } from "react";
 import { replyAction } from "@/app/dashboard/inbox/actions";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ACTION_ERRORS, REPLY_MAX } from "@/lib/inbox/reply";
+import { type InboxTab, tabAfterReply } from "@/lib/inbox/tabs";
+import { inboxHref } from "@/lib/inbox/view";
 
 /** Teammate reply box. Enter sends, Shift+Enter adds a line. */
-export function Composer({ conversationId }: { conversationId: string }) {
+export function Composer({
+  conversationId,
+  tab,
+}: {
+  conversationId: string;
+  tab: InboxTab;
+}) {
+  const router = useRouter();
   const [text, setText] = useState("");
   const [failed, setFailed] = useState<{ body: string; error: string } | null>(
     null,
@@ -26,6 +36,8 @@ export function Composer({ conversationId }: { conversationId: string }) {
         const result = await replyAction(conversationId, body);
         if (result.ok) {
           setText((current) => (current === body ? "" : current));
+          const next = tabAfterReply(tab);
+          if (next !== tab) router.replace(inboxHref(next, conversationId));
         } else {
           setFailed({ body, error: result.error });
         }

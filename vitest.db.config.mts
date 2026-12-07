@@ -10,6 +10,11 @@ export default defineConfig({
     alias: {
       "@": path.resolve(__dirname, "apps/web/src"),
       "@db": path.resolve(__dirname, "db"),
+      // `server-only` throws outside the React Server bundle; tests run in Node.
+      "server-only": path.resolve(
+        __dirname,
+        "apps/web/test/server-only-stub.ts",
+      ),
     },
   },
   test: {

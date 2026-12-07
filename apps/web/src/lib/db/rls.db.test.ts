@@ -6,7 +6,7 @@ import {
   dropFixture,
   type Fixture,
   rawDb,
-} from "./test-helpers";
+} from "../../../test/db-helpers";
 import { withWorkspace } from "./with-workspace";
 
 let system: Kysely<DB>;

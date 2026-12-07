@@ -102,7 +102,7 @@ export async function closeConversation(
 
   const updated = await db
     .updateTable("conversations")
-    .set({ state: "closed", closed_at: tick })
+    .set({ state: "closed", closed_at: tick, last_message_at: tick })
     .where("id", "=", input.conversationId)
     .where("state", "<>", "closed")
     .executeTakeFirst();

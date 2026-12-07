@@ -1,12 +1,12 @@
 import type { DB } from "@db/types";
 import type { Kysely } from "kysely";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createFixture, dropFixture, rawDb } from "../../../test/db-helpers";
 import {
   closeConversation,
   replyAsTeammate,
 } from "./queries/conversation-mutations";
 import { getConversation } from "./queries/inbox";
-import { createFixture, dropFixture, rawDb } from "./test-helpers";
 import { withWorkspace } from "./with-workspace";
 
 let system: Kysely<DB>;

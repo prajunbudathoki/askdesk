@@ -63,22 +63,18 @@ export async function getOverviewMetrics(
   // Seconds from Handoff to the first Teammate message, per Conversation.
   const firstReplies = await db
     .selectFrom("conversations as c")
-    .innerJoin(
+    // Driven by recent Handoffs; each lateral lookup uses messages_thread_idx.
+    .innerJoinLateral(
       (eb) =>
         eb
-          .selectFrom("messages")
-          .select([
-            "conversation_id",
-            "workspace_id",
-            (m) => m.fn.min("created_at").as("first_reply_at"),
-          ])
-          .where("sender", "=", "teammate")
-          .groupBy(["conversation_id", "workspace_id"])
+          .selectFrom("messages as m")
+          .select((m) => m.fn.min("m.created_at").as("first_reply_at"))
+          .whereRef("m.conversation_id", "=", "c.id")
+          .whereRef("m.workspace_id", "=", "c.workspace_id")
+          .whereRef("m.created_at", ">=", "c.handed_off_at")
+          .where("m.sender", "=", "teammate")
           .as("r"),
-      (j) =>
-        j
-          .onRef("r.conversation_id", "=", "c.id")
-          .onRef("r.workspace_id", "=", "c.workspace_id"),
+      (j) => j.onTrue(),
     )
     .select(
       sql<number>`extract(epoch from (r.first_reply_at - c.handed_off_at))::float8`.as(
@@ -86,7 +82,7 @@ export async function getOverviewMetrics(
       ),
     )
     .where("c.handed_off_at", ">=", WEEK)
-    .whereRef("r.first_reply_at", ">=", "c.handed_off_at")
+    .where(sql<boolean>`r.first_reply_at is not null`)
     .execute();
 
   const closed = Number(counts.closed);

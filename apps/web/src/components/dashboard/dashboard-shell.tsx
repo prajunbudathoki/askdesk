@@ -7,6 +7,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { AppSidebar } from "./app-sidebar";
 import { DashboardHeader } from "./dashboard-header";
+import { DashboardSidebarProvider } from "./dashboard-sidebar-provider";
 import type { DashboardTeammate } from "./types";
 
 const SHELL_STYLE = {
@@ -26,7 +27,7 @@ export function DashboardShell({
   children: React.ReactNode;
 }) {
   return (
-    <SidebarProvider defaultOpen={defaultOpen} style={SHELL_STYLE}>
+    <DashboardSidebarProvider defaultOpen={defaultOpen} style={SHELL_STYLE}>
       <AppSidebar
         variant="inset"
         teammate={teammate}
@@ -34,9 +35,9 @@ export function DashboardShell({
       />
       <SidebarInset>
         <DashboardHeader />
-        <div className="flex flex-1 flex-col">{children}</div>
+        <div className="flex min-h-0 flex-1 flex-col">{children}</div>
       </SidebarInset>
-    </SidebarProvider>
+    </DashboardSidebarProvider>
   );
 }
 
@@ -44,7 +45,7 @@ export function DashboardShell({
 export function DashboardShellSkeleton() {
   return (
     <SidebarProvider style={SHELL_STYLE} aria-busy="true">
-      <Sidebar collapsible="offcanvas" variant="inset">
+      <Sidebar collapsible="icon" variant="inset">
         <div className="flex items-center gap-2.5 p-2">
           <Skeleton className="size-8 rounded-lg" />
           <div className="grid flex-1 gap-1.5">

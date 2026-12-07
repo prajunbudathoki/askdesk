@@ -13,17 +13,23 @@
     "format": "biome format --write .",
     "typecheck": "pnpm -r typecheck",
     "test": "vitest run --passWithNoTests",
-    "db:migrate": "dbmate --migrations-dir db/migrations up",
+    "db:migrate": "dbmate --env-file apps/web/.env.local --env SYSTEM_DATABASE_URL --migrations-dir db/migrations --no-dump-schema up",
     "db:new": "dbmate --migrations-dir db/migrations new",
-    "db:types": "kysely-codegen --dialect postgres --out-file db/types.ts"
+    "db:types": "kysely-codegen --env-file apps/web/.env.local --url \"env(SYSTEM_DATABASE_URL)\" --dialect postgres --include-pattern \"public.*\" --exclude-pattern \"public.schema_migrations\" --out-file db/types.ts",
+    "db:seed": "node --env-file=apps/web/.env.local --experimental-strip-types db/seed.mts",
+    "test:db": "vitest run --config vitest.db.config.mts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
+    "@neondatabase/serverless": "^1.2.2",
     "@playwright/test": "^1.65.2",
     "@types/node": "^24.19.4",
     "dbmate": "^2.38.2",
+    "kysely": "^0.29.9",
     "kysely-codegen": "^0.20.0",
+    "pg": "^8.23.1",
     "typescript": "^5.9.3",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "ws": "^8.23.1"
   }
 }

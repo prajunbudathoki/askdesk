@@ -12,8 +12,6 @@ export type Teammate = {
   emailVerified: boolean;
   workspaceId: string;
   workspaceName: string;
-  /** `owner` or `member`; null when the lookup failed (treat as not the Owner). */
-  role: TeammateRole | null;
 };
 
 /**
@@ -40,18 +38,25 @@ export const getTeammate = cache(async (): Promise<Teammate | null> => {
     emailVerified: user.emailVerified !== false,
     workspaceId: workspace.id,
     workspaceName: workspace.name,
-    role: await activeRole(workspace.id),
   };
 });
 
-/** The Teammate's role in `workspaceId`. Fails closed: any doubt returns null. */
-async function activeRole(workspaceId: string): Promise<TeammateRole | null> {
+/**
+ * The Teammate's role in `workspaceId` (`owner` or `member`). Fails closed:
+ * any doubt returns null, so callers treat it as "not the Owner". A separate
+ * upstream call, so only pages and actions that need the role pay for it.
+ */
+export const getTeammateRole = cache(async function getTeammateRole(
+  workspaceId: string,
+): Promise<TeammateRole | null> {
   try {
-    const { data, error } = await organizations.getActiveMember();
-    if (error || !data || data.organizationId !== workspaceId) return null;
+    const { data, error } = await organizations.getActiveMemberRole({
+      query: { organizationId: workspaceId },
+    });
+    if (error || !data) return null;
     const parsed = teammateRole.safeParse(data.role);
     return parsed.success ? parsed.data : null;
   } catch {
     return null;
   }
-}
+});

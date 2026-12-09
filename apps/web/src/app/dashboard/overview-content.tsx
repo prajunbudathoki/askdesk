@@ -5,23 +5,33 @@ import { GetLiveSteps } from "@/components/overview/get-live-steps";
 import { WidgetSettingsForm } from "@/components/overview/widget-settings-form";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getTeammate } from "@/lib/auth/teammate";
+import { getTeammate, getTeammateRole } from "@/lib/auth/teammate";
 import { getInboxCounts } from "@/lib/db/queries/inbox";
 import { getWidgetSettings } from "@/lib/db/queries/widget-settings";
 import { withWorkspace } from "@/lib/db/with-workspace";
+import { ensureWorkspaceRow } from "@/lib/db/workspaces";
 import { DEFAULT_WIDGET_SETTINGS } from "@/lib/widget/settings";
 
 export async function OverviewContent() {
   const teammate = await getTeammate();
   if (!teammate) redirect("/auth/sign-in?redirectTo=%2Fdashboard");
 
-  const { settings, counts } = await withWorkspace(
-    teammate.workspaceId,
-    async (db) => ({
-      settings: await getWidgetSettings(db),
-      counts: await getInboxCounts(db, teammate.id),
+  // Role (Neon Auth) and data (Postgres) are independent: fetch in parallel.
+  const [role, { settings, counts }] = await Promise.all([
+    getTeammateRole(teammate.workspaceId),
+    withWorkspace(teammate.workspaceId, async (db) => {
+      // Organizations created before the workspaces table get their row here.
+      await ensureWorkspaceRow(
+        db,
+        teammate.workspaceId,
+        teammate.workspaceName,
+      );
+      return {
+        settings: await getWidgetSettings(db),
+        counts: await getInboxCounts(db, teammate.id),
+      };
     }),
-  );
+  ]);
 
   return (
     <>
@@ -59,7 +69,7 @@ export async function OverviewContent() {
 
       <WidgetSettingsForm
         initial={settings ?? DEFAULT_WIDGET_SETTINGS}
-        canEdit={teammate.role === "owner"}
+        canEdit={role === "owner"}
       />
     </>
   );

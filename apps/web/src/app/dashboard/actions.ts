@@ -1,8 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { firstFieldErrors } from "@/lib/auth/schemas";
-import { getTeammate } from "@/lib/auth/teammate";
+import { getTeammate, getTeammateRole } from "@/lib/auth/teammate";
 import { updateWidgetSettings } from "@/lib/db/queries/widget-settings";
 import { withWorkspace } from "@/lib/db/with-workspace";
 import {
@@ -34,7 +33,7 @@ export async function saveWidgetSettings(
   const teammate = await getTeammate();
   if (!teammate)
     return { ok: false, error: "Your session ended. Sign in again." };
-  if (teammate.role !== "owner") {
+  if ((await getTeammateRole(teammate.workspaceId)) !== "owner") {
     return { ok: false, error: "Only the Owner can change widget settings." };
   }
 
@@ -47,6 +46,7 @@ export async function saveWidgetSettings(
     console.error("[overview] saveWidgetSettings failed", err);
     return { ok: false, error: "Couldn't save. Try again." };
   }
-  revalidatePath("/dashboard");
+  // No revalidation: the form already holds the saved values, and the page
+  // reads fresh settings on every load.
   return { ok: true, settings: parsed.data };
 }

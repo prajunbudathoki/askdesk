@@ -34,12 +34,13 @@ type OrganizationApi = {
   list(): AuthResult<Organization[]>;
   create(body: { name: string; slug: string }): AuthResult<Organization>;
   setActive(body: { organizationId: string | null }): AuthResult<unknown>;
-  /** The signed-in user's membership in the active organization. */
-  getActiveMember(): AuthResult<{
-    role: string;
-    userId: string;
-    organizationId: string;
-  } | null>;
+  /**
+   * The signed-in user's role in `organizationId`. Needs no active
+   * organization (a fresh sign-in has none until something sets it).
+   */
+  getActiveMemberRole(args: {
+    query: { organizationId: string };
+  }): AuthResult<{ role: string } | null>;
 };
 
 export const organizations = auth.organization as OrganizationApi;

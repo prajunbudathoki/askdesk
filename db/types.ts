@@ -61,7 +61,10 @@ export interface Visitors {
 }
 
 export interface Workspaces {
+  accent_color: Generated<string>;
+  assistant_name: Generated<string>;
   created_at: Generated<Timestamp>;
+  greeting: Generated<string>;
   id: string;
   name: string;
 }

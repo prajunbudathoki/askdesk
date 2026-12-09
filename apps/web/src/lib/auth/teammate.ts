@@ -1,5 +1,6 @@
+import { type TeammateRole, teammateRole } from "@askdesk/core";
 import { cache } from "react";
-import { activeOrganizationId } from "./organizations";
+import { activeOrganizationId, organizations } from "./organizations";
 import { getSession, getWorkspaces } from "./session";
 
 /** The signed-in Teammate and the Workspace they act in. */
@@ -11,6 +12,8 @@ export type Teammate = {
   emailVerified: boolean;
   workspaceId: string;
   workspaceName: string;
+  /** `owner` or `member`; null when the lookup failed (treat as not the Owner). */
+  role: TeammateRole | null;
 };
 
 /**
@@ -37,5 +40,18 @@ export const getTeammate = cache(async (): Promise<Teammate | null> => {
     emailVerified: user.emailVerified !== false,
     workspaceId: workspace.id,
     workspaceName: workspace.name,
+    role: await activeRole(workspace.id),
   };
 });
+
+/** The Teammate's role in `workspaceId`. Fails closed: any doubt returns null. */
+async function activeRole(workspaceId: string): Promise<TeammateRole | null> {
+  try {
+    const { data, error } = await organizations.getActiveMember();
+    if (error || !data || data.organizationId !== workspaceId) return null;
+    const parsed = teammateRole.safeParse(data.role);
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}

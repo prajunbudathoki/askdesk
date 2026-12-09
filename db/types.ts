@@ -43,6 +43,20 @@ export interface Conversations {
   workspace_id: string;
 }
 
+export interface Documents {
+  content_type: string;
+  created_at: Generated<Timestamp>;
+  error: string | null;
+  id: Generated<string>;
+  name: string;
+  passage_count: Generated<number>;
+  processed_at: Timestamp | null;
+  size_bytes: number;
+  status: Generated<string>;
+  uploaded_by: string;
+  workspace_id: string;
+}
+
 export interface Messages {
   body: string;
   conversation_id: string;
@@ -53,6 +67,18 @@ export interface Messages {
   sources: Json | null;
   teammate_id: string | null;
   teammate_name: string | null;
+  workspace_id: string;
+}
+
+export interface Passages {
+  content: string;
+  created_at: Generated<Timestamp>;
+  document_id: string;
+  embedding: string;
+  heading: string | null;
+  id: Generated<string>;
+  position: number;
+  search: Generated<string | null>;
   workspace_id: string;
 }
 
@@ -81,7 +107,9 @@ export interface Workspaces {
 export interface DB {
   allowed_domains: AllowedDomains;
   conversations: Conversations;
+  documents: Documents;
   messages: Messages;
+  passages: Passages;
   visitors: Visitors;
   workspaces: Workspaces;
 }

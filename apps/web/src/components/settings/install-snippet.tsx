@@ -23,7 +23,7 @@ export function InstallSnippet({ snippet }: { snippet: string }) {
   return (
     <div className="flex flex-col gap-2">
       <div className="relative overflow-hidden rounded-md border bg-background">
-        <pre className="overflow-x-auto px-4 py-3 pr-24 font-mono text-[13px] leading-relaxed text-stat">
+        <pre className="whitespace-pre-wrap break-all px-4 py-3 pr-24 font-mono text-[13px] leading-relaxed text-stat">
           <code>{snippet}</code>
         </pre>
         <Button

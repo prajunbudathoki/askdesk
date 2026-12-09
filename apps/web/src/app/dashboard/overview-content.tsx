@@ -7,9 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getTeammate, getTeammateRole } from "@/lib/auth/teammate";
 import { getInboxCounts } from "@/lib/db/queries/inbox";
+import { getSetupProgress } from "@/lib/db/queries/setup-progress";
 import { getWidgetSettings } from "@/lib/db/queries/widget-settings";
 import { withWorkspace } from "@/lib/db/with-workspace";
 import { ensureWorkspaceRow } from "@/lib/db/workspaces";
+import { setupSteps } from "@/lib/overview/setup-steps";
 import { DEFAULT_WIDGET_SETTINGS } from "@/lib/widget/settings";
 
 export async function OverviewContent() {
@@ -17,7 +19,7 @@ export async function OverviewContent() {
   if (!teammate) redirect("/auth/sign-in?redirectTo=%2Fdashboard");
 
   // Role (Neon Auth) and data (Postgres) are independent: fetch in parallel.
-  const [role, { settings, counts }] = await Promise.all([
+  const [role, { settings, counts, progress }] = await Promise.all([
     getTeammateRole(teammate.workspaceId),
     withWorkspace(teammate.workspaceId, async (db) => {
       // Organizations created before the workspaces table get their row here.
@@ -29,6 +31,7 @@ export async function OverviewContent() {
       return {
         settings: await getWidgetSettings(db),
         counts: await getInboxCounts(db, teammate.id),
+        progress: await getSetupProgress(db),
       };
     }),
   ]);
@@ -65,7 +68,7 @@ export async function OverviewContent() {
         </Button>
       </header>
 
-      <GetLiveSteps />
+      <GetLiveSteps steps={setupSteps(progress)} />
 
       <WidgetSettingsForm
         initial={settings ?? DEFAULT_WIDGET_SETTINGS}

@@ -23,6 +23,13 @@ export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
 
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
+export interface AllowedDomains {
+  created_at: Generated<Timestamp>;
+  domain: string;
+  id: Generated<string>;
+  workspace_id: string;
+}
+
 export interface Conversations {
   closed_at: Timestamp | null;
   created_at: Generated<Timestamp>;
@@ -67,9 +74,12 @@ export interface Workspaces {
   greeting: Generated<string>;
   id: string;
   name: string;
+  widget_last_seen_at: Timestamp | null;
+  widget_last_seen_origin: string | null;
 }
 
 export interface DB {
+  allowed_domains: AllowedDomains;
   conversations: Conversations;
   messages: Messages;
   visitors: Visitors;

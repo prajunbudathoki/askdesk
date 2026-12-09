@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build": "esbuild src/index.ts --bundle --platform=node --target=node24 --format=esm --outfile=dist/index.mjs --banner:js=\"import { createRequire as __askdeskCreateRequire } from 'node:module'; import { fileURLToPath as __askdeskFileURLToPath } from 'node:url'; import { dirname as __askdeskDirname } from 'node:path'; const require = __askdeskCreateRequire(import.meta.url); const __filename = __askdeskFileURLToPath(import.meta.url); const __dirname = __askdeskDirname(__filename);\"",
+    "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

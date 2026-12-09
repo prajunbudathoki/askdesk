@@ -14,7 +14,11 @@ export default defineConfig({
     },
   },
   test: {
-    include: ["apps/**/*.test.{ts,tsx}", "packages/**/*.test.{ts,tsx}"],
+    include: [
+      "apps/**/*.test.{ts,tsx}",
+      "packages/**/*.test.{ts,tsx}",
+      "functions/**/*.test.{ts,tsx}",
+    ],
     exclude: ["**/node_modules/**", "**/*.db.test.ts"],
   },
 });

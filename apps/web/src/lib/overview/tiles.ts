@@ -1,16 +1,25 @@
 import type { OverviewMetrics } from "@/lib/db/queries/overview";
+import type { PreviousWeek } from "@/lib/db/queries/overview-extras";
 import { formatDuration } from "@/lib/inbox/format";
+import { type Delta, durationDelta, shareDelta } from "./deltas";
 import { formatShare } from "./metrics";
 
 export type TileKey = "waiting" | "open" | "aiResolved" | "firstReply";
 
 /** One Overview tile: `value` is "—" when there is no data to show. */
-export type Tile = { key: TileKey; label: string; value: string; hint: string };
+export type Tile = {
+  key: TileKey;
+  label: string;
+  value: string;
+  hint: string;
+  /** Change vs the previous 7 days, when both weeks have data. */
+  delta?: Delta;
+};
 
 export const NO_DATA = "—";
 
 /** The four Overview tiles. A Workspace with no Conversations shows "—" everywhere. */
-export function overviewTiles(m: OverviewMetrics): Tile[] {
+export function overviewTiles(m: OverviewMetrics, prev?: PreviousWeek): Tile[] {
   const fresh = m.totalConversations === 0;
   const none = "No Conversations yet.";
   return [
@@ -39,6 +48,7 @@ export function overviewTiles(m: OverviewMetrics): Tile[] {
         m.aiResolvedShare === null
           ? "No Conversations closed in the last 7 days."
           : `Of ${m.closedLast7d} closed with no Teammate reply.`,
+      delta: prev && shareDelta(m.aiResolvedShare, prev.aiResolvedShare),
     },
     {
       key: "firstReply",
@@ -51,6 +61,9 @@ export function overviewTiles(m: OverviewMetrics): Tile[] {
         m.medianFirstReplySeconds === null
           ? "No Handoffs answered in the last 7 days."
           : `From Handoff to Teammate reply, ${m.firstRepliesLast7d} Conversations.`,
+      delta:
+        prev &&
+        durationDelta(m.medianFirstReplySeconds, prev.medianFirstReplySeconds),
     },
   ];
 }

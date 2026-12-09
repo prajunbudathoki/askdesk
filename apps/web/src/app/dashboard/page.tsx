@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { OverviewTiles, OverviewTilesSkeleton } from "./overview-tiles";
-import { SetupChecklist } from "./setup-checklist";
+import { OverviewContent, OverviewSkeleton } from "./overview-content";
 
 export const metadata: Metadata = {
   title: "Overview · Ask Desk",
@@ -10,11 +9,9 @@ export const metadata: Metadata = {
 export default function OverviewPage() {
   return (
     <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 p-4 md:p-6">
-      <h1 className="font-semibold text-xl tracking-tight">Overview</h1>
-      <Suspense fallback={<OverviewTilesSkeleton />}>
-        <OverviewTiles />
+      <Suspense fallback={<OverviewSkeleton />}>
+        <OverviewContent />
       </Suspense>
-      <SetupChecklist />
     </div>
   );
 }

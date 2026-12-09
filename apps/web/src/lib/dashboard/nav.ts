@@ -1,6 +1,8 @@
 export const DASHBOARD_NAV = [
   { title: "Overview", href: "/dashboard", exact: true },
   { title: "Inbox", href: "/dashboard/inbox", exact: false },
+  { title: "Documents", href: "/dashboard/documents", exact: false },
+  { title: "Settings", href: "/dashboard/settings", exact: false },
 ] as const;
 
 export type DashboardNavHref = (typeof DASHBOARD_NAV)[number]["href"];

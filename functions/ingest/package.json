@@ -4,20 +4,28 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build": "esbuild src/index.ts --bundle --platform=node --target=node24 --format=esm --outfile=dist/index.mjs --banner:js=\"import { createRequire as __askdeskCreateRequire } from 'node:module'; import { fileURLToPath as __askdeskFileURLToPath } from 'node:url'; import { dirname as __askdeskDirname } from 'node:path'; const require = __askdeskCreateRequire(import.meta.url); const __filename = __askdeskFileURLToPath(import.meta.url); const __dirname = __askdeskDirname(__filename);\"",
+    "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@askdesk/core": "workspace:*",
+    "@aws-sdk/client-s3": "^3.1187.0",
     "@neon/ai-sdk-provider": "^1.8.0",
+    "@neon/functions": "^0.11.0",
     "@neondatabase/serverless": "^1.2.2",
     "ai": "^7.1.1",
     "kysely": "^0.29.9",
     "mammoth": "^1.13.1",
+    "pg": "^8.23.1",
     "unpdf": "^2.2.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
-    "typescript": "^7.0.2"
+    "@types/pg": "^8.23.1",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   }
 }

@@ -31,6 +31,8 @@ describe("dashboardPageTitle", () => {
     ["/dashboard", "Overview"],
     ["/dashboard/inbox", "Inbox"],
     ["/dashboard/inbox/123", "Inbox"],
+    ["/dashboard/documents", "Documents"],
+    ["/dashboard/settings", "Settings"],
     ["/dashboard/unknown", "Overview"],
     [null, "Overview"],
   ])("%j → %s", (path, title) => {

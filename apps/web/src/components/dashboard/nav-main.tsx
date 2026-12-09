@@ -1,6 +1,11 @@
 "use client";
 
-import { InboxIcon, LayoutDashboardIcon } from "lucide-react";
+import {
+  FileTextIcon,
+  InboxIcon,
+  LayoutDashboardIcon,
+  SettingsIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -20,6 +25,8 @@ import {
 const ICONS: Record<DashboardNavHref, React.ReactNode> = {
   "/dashboard": <LayoutDashboardIcon />,
   "/dashboard/inbox": <InboxIcon />,
+  "/dashboard/documents": <FileTextIcon />,
+  "/dashboard/settings": <SettingsIcon />,
 };
 
 export function NavMain() {

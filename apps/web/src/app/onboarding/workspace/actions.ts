@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import { redirect } from "next/navigation";
 import { organizations } from "@/lib/auth/organizations";
 import { auth } from "@/lib/auth/server";
+import { withWorkspace } from "@/lib/db/with-workspace";
 import { ensureWorkspaceRow } from "@/lib/db/workspaces";
 import {
   classifyCreateWorkspaceError,
@@ -89,9 +90,10 @@ export async function createWorkspace(
   }
 
   try {
-    await ensureWorkspaceRow(result.data.id, result.data.name);
+    const { id, name: created } = result.data;
+    await withWorkspace(id, (db) => ensureWorkspaceRow(db, id, created));
   } catch (err) {
-    // Not fatal: the dashboard creates the row on first load.
+    // Not fatal: the Overview creates the row on first load.
     console.error("[onboarding] workspaces insert failed", err);
   }
 

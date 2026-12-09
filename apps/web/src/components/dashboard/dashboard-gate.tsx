@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 import type * as React from "react";
 import { getSession } from "@/lib/auth/session";
 import { getTeammate } from "@/lib/auth/teammate";
-import { ensureWorkspaceRow } from "@/lib/db/workspaces";
 import { DashboardShell } from "./dashboard-shell";
 
 const SIGN_IN = `/auth/sign-in?redirectTo=${encodeURIComponent("/dashboard")}`;
@@ -30,8 +29,6 @@ export async function DashboardGate({
 
   const teammate = await getTeammate();
   if (!teammate) redirect("/onboarding/workspace");
-  // Organizations created before the workspaces table get their row here.
-  await ensureWorkspaceRow(teammate.workspaceId, teammate.workspaceName);
 
   const sidebarState = (await cookies()).get("sidebar_state")?.value;
 

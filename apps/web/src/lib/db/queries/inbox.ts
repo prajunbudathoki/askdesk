@@ -116,6 +116,7 @@ export async function listConversations(
   db: WorkspaceDb,
   tab: InboxTab,
   teammateId: string,
+  limit: number = LIST_LIMIT,
 ): Promise<ConversationListItem[]> {
   const spec = INBOX_TABS[tab];
   let query = db
@@ -157,7 +158,7 @@ export async function listConversations(
       spec.direction === "asc" ? ob.asc().nullsLast() : ob.desc().nullsLast(),
     )
     .orderBy("c.id")
-    .limit(LIST_LIMIT)
+    .limit(limit)
     .execute();
 
   return rows.map((r) => ({

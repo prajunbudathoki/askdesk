@@ -1,5 +1,6 @@
+import { type TeammateRole, teammateRole } from "@askdesk/core";
 import { cache } from "react";
-import { activeOrganizationId } from "./organizations";
+import { activeOrganizationId, organizations } from "./organizations";
 import { getSession, getWorkspaces } from "./session";
 
 /** The signed-in Teammate and the Workspace they act in. */
@@ -38,4 +39,24 @@ export const getTeammate = cache(async (): Promise<Teammate | null> => {
     workspaceId: workspace.id,
     workspaceName: workspace.name,
   };
+});
+
+/**
+ * The Teammate's role in `workspaceId` (`owner` or `member`). Fails closed:
+ * any doubt returns null, so callers treat it as "not the Owner". A separate
+ * upstream call, so only pages and actions that need the role pay for it.
+ */
+export const getTeammateRole = cache(async function getTeammateRole(
+  workspaceId: string,
+): Promise<TeammateRole | null> {
+  try {
+    const { data, error } = await organizations.getActiveMemberRole({
+      query: { organizationId: workspaceId },
+    });
+    if (error || !data) return null;
+    const parsed = teammateRole.safeParse(data.role);
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
 });

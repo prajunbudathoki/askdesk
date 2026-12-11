@@ -129,6 +129,15 @@ export function VisitorBubble({
   );
 }
 
+/** Subtle "… is typing" while the Assistant works on a reply. No looping motion (DESIGN §6). */
+export function TypingLine({ name }: { name: string }) {
+  return (
+    <p className="self-start text-muted-foreground text-xs motion-safe:fade-in-0 motion-safe:animate-in motion-safe:duration-200">
+      {name} is typing…
+    </p>
+  );
+}
+
 export function SystemLine({ children }: { children: ReactNode }) {
   return (
     <p className="self-center px-4 text-center text-muted-foreground text-xs">

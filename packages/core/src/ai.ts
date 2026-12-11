@@ -15,7 +15,9 @@ export const EMBEDDING = {
 /** Gemini API (free tier) models; overridable by env for when Google renames them. */
 export const GEMINI_DEFAULT_MODELS = {
   classify: "gemini-3.5-flash-lite",
-  answer: "gemini-3.6-flash",
+  // gemini-3.6-flash allows only 20 requests per day on the free tier and
+  // timed out often in testing; flash-lite grounded just as well, faster.
+  answer: "gemini-3.5-flash-lite",
 } as const;
 
 /** Lifecycle of a Document (PRD §6 Knowledge). */

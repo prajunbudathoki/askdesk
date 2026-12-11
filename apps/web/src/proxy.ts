@@ -4,12 +4,7 @@ import { auth } from "@/lib/auth/server";
 
 const LOGIN_URL = "/auth/sign-in";
 
-// The widget is used by anonymous Visitors: its loader, iframe and API
-// authenticate with embed grants and visitor tokens instead of a session.
-const protect = auth.middleware({
-  loginUrl: LOGIN_URL,
-  publicRoutes: ["/", "/widget.js", "/embed", "/api/widget"],
-});
+const protect = auth.middleware({ loginUrl: LOGIN_URL, publicRoutes: ["/"] });
 
 /**
  * Optimistic, cookie-level route protection (Neon's middleware). Pages and

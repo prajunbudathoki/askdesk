@@ -4,6 +4,12 @@ import type { VisitorConversation } from "./messages";
 
 export const POLL_OPEN_MS = 4_000;
 export const POLL_CLOSED_MS = 30_000;
+/** While the Assistant is working on a reply. */
+export const POLL_TYPING_MS = 1_500;
+/** How long "… is typing" shows (and fast polling lasts) for one message. */
+export const TYPING_MAX_MS = 45_000;
+/** Server age past which a message no longer shows "typing" (e.g. after a reload). */
+const TYPING_STALE_MS = 120_000;
 
 // localStorage inside the iframe is partitioned by the host site in modern
 // browsers, matching "same browser on the same site" (TECH-STACK §4).
@@ -65,4 +71,20 @@ export function parseHostMessage(data: unknown): HostMessage | null {
     url: typeof d.url === "string" ? d.url.slice(0, 8192) : undefined,
     title: typeof d.title === "string" ? d.title.slice(0, 300) : undefined,
   };
+}
+
+/**
+ * The Visitor message the Assistant is answering, if any: the latest
+ * Conversation is in AI answering and its newest message is the Visitor's.
+ */
+export function awaitingAssistant(
+  conversations: readonly VisitorConversation[],
+  nowMs: number,
+): string | null {
+  const latest = conversations[0];
+  if (latest?.state !== "ai_answering") return null;
+  const last = latest.messages.at(-1);
+  if (last?.sender !== "visitor") return null;
+  const age = nowMs - Date.parse(last.createdAt);
+  return age < TYPING_STALE_MS ? last.id : null;
 }

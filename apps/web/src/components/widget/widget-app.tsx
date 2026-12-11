@@ -3,12 +3,15 @@
 import { MessageCircleIcon, XIcon } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
+  awaitingAssistant,
   type HostMessage,
   latestTeammateMessageId,
   POLL_CLOSED_MS,
   POLL_OPEN_MS,
+  POLL_TYPING_MS,
   parseHostMessage,
   storage,
+  TYPING_MAX_MS,
 } from "@/lib/widget/runtime/client";
 import { COPY, type VisitorConversation } from "@/lib/widget/runtime/messages";
 import { accentTextColor, type WidgetSettings } from "@/lib/widget/settings";
@@ -24,7 +27,8 @@ export type SendResult = { ok: true } | { ok: false; error: string };
 /**
  * The widget inside the iframe: launcher, panel, Visitor session and polling.
  * No realtime yet: open panels poll every 4 s, a closed launcher every 30 s
- * (only while a Conversation is open) to show the unread dot.
+ * (only while a Conversation is open) to show the unread dot, and every
+ * 1.5 s while the Assistant is working on a reply (up to 45 s).
  */
 export function WidgetApp({
   workspaceId,
@@ -232,7 +236,20 @@ export function WidgetApp({
     };
   }, [origin, postToHost, refresh, startSession]);
 
-  // Polling: fast while open, slow while closed and a Conversation is open.
+  // "… is typing": from the first sight of a Visitor message awaiting the
+  // Assistant, for at most TYPING_MAX_MS.
+  const awaitingId = awaitingAssistant(conversations, Date.now());
+  const [typingFor, setTypingFor] = useState<string | null>(null);
+  useEffect(() => {
+    setTypingFor(awaitingId);
+    if (!awaitingId) return;
+    const timer = window.setTimeout(() => setTypingFor(null), TYPING_MAX_MS);
+    return () => window.clearTimeout(timer);
+  }, [awaitingId]);
+  const assistantTyping = typingFor !== null && typingFor === awaitingId;
+
+  // Polling: fastest while the Assistant is typing, fast while open, slow
+  // while closed and a Conversation is open.
   const hasOpenConversation = conversations.some((c) => c.state !== "closed");
   useEffect(() => {
     if (session !== "ready" || disabled) return;
@@ -242,14 +259,14 @@ export function WidgetApp({
     };
     const timer = window.setInterval(
       poll,
-      open ? POLL_OPEN_MS : POLL_CLOSED_MS,
+      assistantTyping ? POLL_TYPING_MS : open ? POLL_OPEN_MS : POLL_CLOSED_MS,
     );
     document.addEventListener("visibilitychange", poll);
     return () => {
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", poll);
     };
-  }, [disabled, hasOpenConversation, open, refresh, session]);
+  }, [assistantTyping, disabled, hasOpenConversation, open, refresh, session]);
 
   const setPanelOpen = useCallback(
     (next: boolean) => {
@@ -294,6 +311,7 @@ export function WidgetApp({
           onAccent={onAccent}
           fullScreen={fullScreen}
           conversations={conversations}
+          assistantTyping={assistantTyping}
           status={
             session === "expired"
               ? "expired"

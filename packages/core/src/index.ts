@@ -60,3 +60,4 @@ export const messageSource = z.object({
 });
 export type MessageSource = z.infer<typeof messageSource>;
 export * from "./ai";
+export * from "./prompts";

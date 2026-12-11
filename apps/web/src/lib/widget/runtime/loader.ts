@@ -71,7 +71,9 @@ export function loaderScript(): string {
     margin: "0",
     padding: "0",
     background: "transparent",
-    colorScheme: "normal",
+    // Must match the embed page (dark): a mismatch makes the browser paint
+    // the iframe opaque instead of transparent around the launcher.
+    colorScheme: "dark",
     zIndex: "2147483647",
     maxWidth: "100%",
     maxHeight: "100%",

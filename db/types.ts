@@ -112,6 +112,13 @@ export interface Visitors {
   workspace_id: string;
 }
 
+export interface WidgetRateLimits {
+  bucket: string;
+  count: Generated<number>;
+  window_start: Timestamp;
+  workspace_id: string;
+}
+
 export interface Workspaces {
   accent_color: Generated<string>;
   assistant_name: Generated<string>;
@@ -131,5 +138,6 @@ export interface DB {
   messages: Messages;
   passages: Passages;
   visitors: Visitors;
+  widget_rate_limits: WidgetRateLimits;
   workspaces: Workspaces;
 }

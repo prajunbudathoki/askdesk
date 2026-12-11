@@ -55,6 +55,12 @@ grant select, insert on assistant_turns to askdesk_app;
 -- migrate:down
 
 drop table assistant_turns;
+do $$
+begin
+  if exists (select 1 from passages) then
+    raise exception 'passages is not empty: 768-dim vectors cannot become vector(1024)';
+  end if;
+end $$;
 drop index passages_embedding_idx;
 alter table passages alter column embedding type vector(1024);
 create index passages_embedding_idx on passages using hnsw (embedding vector_cosine_ops);

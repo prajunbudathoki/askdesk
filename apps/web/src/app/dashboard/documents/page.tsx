@@ -18,6 +18,10 @@ import { formatDateTime, relativeTime } from "@/lib/inbox/format";
 
 export const metadata: Metadata = { title: "Documents · Ask Desk" };
 
+// Applies to this page's Server Actions, and so to the Document processing
+// they schedule with `after()` (parsing and embedding can take minutes).
+export const maxDuration = 300;
+
 export default function DocumentsPage() {
   return (
     <div className="mx-auto flex w-full max-w-[920px] flex-col gap-8 p-4 md:p-6">

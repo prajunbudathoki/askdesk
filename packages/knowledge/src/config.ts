@@ -1,19 +1,18 @@
-// Pinned settings for Document processing. Changing the embedding model or
-// dimension means re-embedding every Document (ADR 0001); the dimension must
-// match `passages.embedding vector(1024)` in db/migrations.
-
-export const EMBEDDING_MODEL = "qwen3-embedding-0-6b";
-export const EMBEDDING_DIMENSIONS = 1024;
+// Settings for Document processing (TECH-STACK §9). The embedding model and
+// dimension are pinned in `@askdesk/core` (EMBEDDING, ADR 0004).
 
 /** Same limit as the upload Server Action and `documents.size_bytes` (PRD §6). */
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
-/** Passage sizing, in characters (TECH-STACK §9; tuned against the test set). */
-export const PASSAGE_TARGET_CHARS = 1200;
+/**
+ * Passage sizing, in characters. nomic-embed-text on Ollama may serve only
+ * 2,048 tokens of context and we embed with `truncate: false`, so a Passage
+ * (plus its heading and task prefix) must stay far below that: 1,500
+ * characters is at most ~1,500 tokens even for dense scripts.
+ */
+export const PASSAGE_TARGET_CHARS = 1100;
 export const PASSAGE_MAX_CHARS = 1500;
 export const PASSAGE_OVERLAP_CHARS = 200;
+/** A heading longer than this is cut before it is stored and embedded. */
+export const HEADING_MAX_CHARS = 200;
 export const MAX_PASSAGES = 2000;
-
-export function storageBucket(): string {
-  return process.env.STORAGE_BUCKET || "uploads";
-}

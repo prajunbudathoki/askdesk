@@ -1,7 +1,16 @@
 import { type DocumentStatus, UPLOAD_DIDNT_FINISH } from "./upload";
 
-/** An upload with no storage event after this long never arrived. */
+/** An upload that never completed after this long never arrived. */
 export const STALE_UPLOAD_MS = 15 * 60 * 1000;
+
+/**
+ * Processing with no progress for this long stopped (the server restarted
+ * mid-way): it shows as failed, and Retry may claim it again.
+ */
+export const STALE_PROCESSING_MS = 15 * 60 * 1000;
+
+export const PROCESSING_STOPPED =
+  "Processing stopped before it finished. Try again.";
 
 export type DocumentRecord = {
   id: string;
@@ -12,6 +21,8 @@ export type DocumentRecord = {
   error: string | null;
   passageCount: number;
   createdAt: Date;
+  /** While processing: last progress. Once ready or failed: when it ended. */
+  processedAt: Date | null;
 };
 
 export type DisplayStatus =
@@ -26,8 +37,23 @@ export type DisplayDocument = DocumentRecord & {
   replacing: boolean;
 };
 
+/** A `processing` Document whose worker made no progress for too long. */
+export function isStaleProcessing(
+  doc: Pick<DocumentRecord, "status" | "createdAt" | "processedAt">,
+  now: Date,
+): boolean {
+  const since = doc.processedAt ?? doc.createdAt;
+  return (
+    doc.status === "processing" &&
+    now.getTime() - since.getTime() > STALE_PROCESSING_MS
+  );
+}
+
 export function displayStatus(
-  doc: Pick<DocumentRecord, "status" | "error" | "passageCount" | "createdAt">,
+  doc: Pick<
+    DocumentRecord,
+    "status" | "error" | "passageCount" | "createdAt" | "processedAt"
+  >,
   now: Date,
 ): DisplayStatus {
   switch (doc.status) {
@@ -36,7 +62,9 @@ export function displayStatus(
         ? { kind: "failed", reason: UPLOAD_DIDNT_FINISH, canRetry: false }
         : { kind: "uploading" };
     case "processing":
-      return { kind: "processing" };
+      return isStaleProcessing(doc, now)
+        ? { kind: "failed", reason: PROCESSING_STOPPED, canRetry: true }
+        : { kind: "processing" };
     case "ready":
       return { kind: "ready", passages: doc.passageCount };
     case "failed": {
@@ -57,7 +85,7 @@ export function isInProgress(display: DisplayStatus): boolean {
 
 /**
  * Display state for the list, newest first. An in-progress upload whose name
- * an older Document already has is shown as replacing it: the ingest function
+ * an older Document already has is shown as replacing it: processing
  * removes the older one only once the new one is ready.
  */
 export function toDisplayDocuments(

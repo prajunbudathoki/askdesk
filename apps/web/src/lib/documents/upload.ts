@@ -96,7 +96,7 @@ export function checkUpload(input: UploadInput): UploadCheck {
   return { ok: true, name, size: input.size, contentType: CONTENT_TYPES[ext] };
 }
 
-/** Object key agreed with the ingest function. */
+/** Where a Document's file lives in object storage (TECH-STACK §9). */
 export function documentObjectKey(
   workspaceId: string,
   documentId: string,

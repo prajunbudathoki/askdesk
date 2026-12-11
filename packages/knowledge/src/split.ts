@@ -1,10 +1,11 @@
 import {
+  HEADING_MAX_CHARS,
   MAX_PASSAGES,
   PASSAGE_MAX_CHARS,
   PASSAGE_OVERLAP_CHARS,
   PASSAGE_TARGET_CHARS,
 } from "./config";
-import { IngestFailure } from "./failure";
+import { ProcessingFailure } from "./failure";
 
 /** A run of text under one heading, before it is cut into Passages. */
 export interface Section {
@@ -232,16 +233,20 @@ export function sectionsToPassages(
     for (const w of slidingWindows(normalizeWhitespace(section.text), sizes)) {
       out.push({
         position: out.length,
-        heading: section.heading,
+        heading: capHeading(section.heading),
         content: w.text,
       });
-      if (out.length > MAX_PASSAGES) throw new IngestFailure("too_long");
+      if (out.length > MAX_PASSAGES) throw new ProcessingFailure("too_long");
     }
   }
   return capped(out);
 }
 
+function capHeading(heading: string | null): string | null {
+  return heading === null ? null : heading.slice(0, HEADING_MAX_CHARS);
+}
+
 function capped(passages: PassageDraft[]): PassageDraft[] {
-  if (passages.length > MAX_PASSAGES) throw new IngestFailure("too_long");
+  if (passages.length > MAX_PASSAGES) throw new ProcessingFailure("too_long");
   return passages;
 }

@@ -81,7 +81,7 @@ it("reads the extension case-insensitively", () => {
   expect(extensionOf("none")).toBe("");
 });
 
-it("builds the object key agreed with the ingest function", () => {
+it("builds the Document object key", () => {
   expect(documentObjectKey("ws_1", "doc-1")).toBe(
     "workspaces/ws_1/documents/doc-1",
   );

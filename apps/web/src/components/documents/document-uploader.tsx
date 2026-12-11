@@ -4,6 +4,7 @@ import { CircleAlertIcon, UploadIcon, XIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
 import {
+  completeUpload,
   createUpload,
   markUploadFailed,
 } from "@/app/dashboard/documents/actions";
@@ -46,7 +47,7 @@ function putFile(
   });
 }
 
-/** Drop zone and picker. Each file: createUpload → PUT → (on failure) mark it. */
+/** Drop zone and picker. Each file: createUpload → PUT → completeUpload (or, on failure, mark it). */
 export function DocumentUploader({
   existingNames,
 }: {
@@ -82,7 +83,14 @@ export function DocumentUploader({
       (fraction) => update(key, { progress: fraction }),
     );
     if (sent) {
-      setItems((all) => all.filter((i) => i.key !== key));
+      // Starts processing on the server. If this call is lost, the row stays
+      // `uploading` and later shows as an upload that didn't finish.
+      const done = await completeUpload(created.documentId).catch(() => ({
+        ok: false as const,
+        error: "Couldn't start processing. Check your connection.",
+      }));
+      if (done.ok) setItems((all) => all.filter((i) => i.key !== key));
+      else update(key, { progress: null, error: done.error });
     } else {
       await markUploadFailed(created.documentId).catch(() => {});
       update(key, {

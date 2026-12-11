@@ -1,4 +1,4 @@
-import { IngestFailure } from "./failure";
+import { ProcessingFailure } from "./failure";
 
 export type DocumentKind = "pdf" | "docx" | "md" | "txt";
 
@@ -51,6 +51,6 @@ export function detectKind(name: string, bytes: Uint8Array): DocumentKind {
     (claimed === "pdf" && actual === "pdf") ||
     (claimed === "docx" && actual === "zip") ||
     ((claimed === "md" || claimed === "txt") && actual === "text");
-  if (!claimed || !ok) throw new IngestFailure("wrong_type");
+  if (!claimed || !ok) throw new ProcessingFailure("wrong_type");
   return claimed;
 }

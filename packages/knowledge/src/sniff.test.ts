@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { IngestFailure } from "./failure";
+import { ProcessingFailure } from "./failure";
 import { decodeText, detectKind, kindFromName, sniff } from "./sniff";
 
 const bytes = (s: string) => new TextEncoder().encode(s);
@@ -57,7 +57,7 @@ describe("detectKind", () => {
     ["a.exe", bytes("x")],
   ])("rejects %s with mismatched bytes", (name, data) => {
     const run = () => detectKind(name, data);
-    expect(run).toThrow(IngestFailure);
+    expect(run).toThrow(ProcessingFailure);
     expect(run).toThrow(
       "This file isn't a PDF, Word document, Markdown or text file.",
     );

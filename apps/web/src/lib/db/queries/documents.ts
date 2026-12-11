@@ -1,3 +1,5 @@
+import { toVectorLiteral } from "@askdesk/knowledge";
+import { sql } from "kysely";
 import type { DocumentRecord } from "@/lib/documents/display";
 import { type DocumentStatus, documentStatus } from "@/lib/documents/upload";
 import type { WorkspaceDb } from "../with-workspace";
@@ -11,6 +13,7 @@ const columns = [
   "error",
   "passage_count",
   "created_at",
+  "processed_at",
 ] as const;
 
 type Row = {
@@ -22,6 +25,7 @@ type Row = {
   error: string | null;
   passage_count: number;
   created_at: Date;
+  processed_at: Date | null;
 };
 
 function toRecord(r: Row): DocumentRecord {
@@ -36,6 +40,7 @@ function toRecord(r: Row): DocumentRecord {
     error: r.error,
     passageCount: r.passage_count,
     createdAt: r.created_at,
+    processedAt: r.processed_at,
   };
 }
 
@@ -116,7 +121,7 @@ export async function getDocument(
 /**
  * Moves a Document to `status` (`error` only with `failed`). With `from`, only
  * when it is currently in one of those states, so a stale browser can't undo
- * the ingest function's progress. Returns whether a row changed.
+ * processing's progress. Returns whether a row changed.
  */
 export async function setDocumentStatus(
   db: WorkspaceDb,
@@ -148,4 +153,146 @@ export async function deleteDocument(
     .where("id", "=", id)
     .executeTakeFirst();
   return Number(result.numDeletedRows) > 0;
+}
+
+export type ClaimedDocument = { id: string; name: string; createdAt: Date };
+
+/**
+ * Moves a Document to `processing` if it may be (re)processed: `uploading`,
+ * `failed`, or `processing` with no progress since `staleBefore` (a worker
+ * that died). Conditional, so a double trigger processes once. While
+ * processing, `processed_at` is when the current attempt last made progress;
+ * once `ready` or `failed`, when it finished.
+ */
+export async function claimDocument(
+  db: WorkspaceDb,
+  id: string,
+  staleBefore: Date,
+): Promise<ClaimedDocument | undefined> {
+  const row = await db
+    .updateTable("documents")
+    .set({ status: "processing", error: null, processed_at: sql`now()` })
+    .where("id", "=", id)
+    .where((eb) =>
+      eb.or([
+        eb("status", "in", ["uploading", "failed"]),
+        eb.and([
+          eb("status", "=", "processing"),
+          eb(eb.fn.coalesce("processed_at", "created_at"), "<", staleBefore),
+        ]),
+      ]),
+    )
+    .returning(["id", "name", "created_at"])
+    .executeTakeFirst();
+  return row && { id: row.id, name: row.name, createdAt: row.created_at };
+}
+
+/** Records progress on a claimed Document, so it doesn't look stale. */
+export async function touchProcessing(
+  db: WorkspaceDb,
+  id: string,
+): Promise<boolean> {
+  const result = await db
+    .updateTable("documents")
+    .set({ processed_at: sql`now()` })
+    .where("id", "=", id)
+    .where("status", "=", "processing")
+    .executeTakeFirst();
+  return Number(result.numUpdatedRows) > 0;
+}
+
+export type ProcessedPassage = {
+  position: number;
+  heading: string | null;
+  content: string;
+  embedding: number[];
+};
+
+const INSERT_BATCH = 200;
+
+/**
+ * Saves a processed Document in the caller's transaction: replaces its
+ * Passages, marks it `ready`, and deletes older Documents with the same name
+ * (replace by filename, PRD §6), so search is never empty for the file.
+ * Returns the replaced Documents' ids (their stored files are the caller's to
+ * delete after commit), or null when the Document was deleted meanwhile.
+ */
+export async function saveProcessedDocument(
+  db: WorkspaceDb,
+  doc: { workspaceId: string; id: string },
+  passages: ProcessedPassage[],
+): Promise<{ replacedIds: string[] } | null> {
+  const current = await db
+    .selectFrom("documents")
+    .select("name")
+    .where("id", "=", doc.id)
+    .forUpdate()
+    .executeTakeFirst();
+  if (!current) return null;
+
+  await db.deleteFrom("passages").where("document_id", "=", doc.id).execute();
+  for (let i = 0; i < passages.length; i += INSERT_BATCH) {
+    await db
+      .insertInto("passages")
+      .values(
+        passages.slice(i, i + INSERT_BATCH).map((p) => ({
+          workspace_id: doc.workspaceId,
+          document_id: doc.id,
+          position: p.position,
+          heading: p.heading,
+          content: p.content,
+          // Raw SQL only for the pgvector cast.
+          embedding: sql<string>`${toVectorLiteral(p.embedding)}::vector`,
+        })),
+      )
+      .execute();
+  }
+  await db
+    .updateTable("documents")
+    .set({
+      status: "ready",
+      error: null,
+      passage_count: passages.length,
+      processed_at: sql`now()`,
+    })
+    .where("id", "=", doc.id)
+    .execute();
+
+  const replaced = await db
+    .deleteFrom("documents")
+    .where("name", "=", current.name)
+    .where("id", "!=", doc.id)
+    // Compared in SQL: a JS Date would drop the microseconds.
+    .where("created_at", "<", (eb) =>
+      eb.selectFrom("documents").select("created_at").where("id", "=", doc.id),
+    )
+    .returning("id")
+    .execute();
+  return { replacedIds: replaced.map((r) => r.id) };
+}
+
+/**
+ * Ends a processing attempt as `failed` with a one-line reason. A failed
+ * Document has no Passages in search. Only touches a `processing` row, so it
+ * can't undo a later attempt's result. Returns whether a row changed.
+ */
+export async function markProcessingFailed(
+  db: WorkspaceDb,
+  id: string,
+  reason: string,
+): Promise<boolean> {
+  const updated = await db
+    .updateTable("documents")
+    .set({
+      status: "failed",
+      error: reason,
+      passage_count: 0,
+      processed_at: sql`now()`,
+    })
+    .where("id", "=", id)
+    .where("status", "=", "processing")
+    .executeTakeFirst();
+  if (Number(updated.numUpdatedRows) === 0) return false;
+  await db.deleteFrom("passages").where("document_id", "=", id).execute();
+  return true;
 }

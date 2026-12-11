@@ -30,6 +30,25 @@ export interface AllowedDomains {
   workspace_id: string;
 }
 
+export interface AssistantTurns {
+  conversation_id: string;
+  created_at: Generated<Timestamp>;
+  error: string | null;
+  id: Generated<string>;
+  input_tokens: number | null;
+  intent: string | null;
+  language: string | null;
+  latency_ms: number | null;
+  model: string | null;
+  outcome: string;
+  output_tokens: number | null;
+  passage_ids: Generated<string[]>;
+  prompt_version: string | null;
+  reply_message_id: string | null;
+  visitor_message_id: string;
+  workspace_id: string;
+}
+
 export interface Conversations {
   closed_at: Timestamp | null;
   created_at: Generated<Timestamp>;
@@ -106,6 +125,7 @@ export interface Workspaces {
 
 export interface DB {
   allowed_domains: AllowedDomains;
+  assistant_turns: AssistantTurns;
   conversations: Conversations;
   documents: Documents;
   messages: Messages;

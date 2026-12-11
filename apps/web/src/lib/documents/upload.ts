@@ -7,14 +7,7 @@ export const DOCUMENT_NAME_MAX = 255;
 
 export const LIMITS_LINE = `PDF, Word, Markdown or text · up to 10 MB · ${DOCUMENTS_MAX} Documents`;
 
-/** Lifecycle written by the dashboard (`uploading`) and the ingest function. */
-export const documentStatus = z.enum([
-  "uploading",
-  "processing",
-  "ready",
-  "failed",
-]);
-export type DocumentStatus = z.infer<typeof documentStatus>;
+export { type DocumentStatus, documentStatus } from "@askdesk/core";
 
 /** Failure line when the browser's upload never reached storage. */
 export const UPLOAD_DIDNT_FINISH =

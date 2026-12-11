@@ -55,6 +55,15 @@ describe("isOriginAllowed", () => {
     expect(isOriginAllowed("https://example.com", domains)).toBe(true);
     expect(isOriginAllowed("https://shop.example.com", domains)).toBe(true);
   });
+  it("lets a www. domain cover its bare parent, exactly", () => {
+    expect(isOriginAllowed("https://example.com", ["www.example.com"])).toBe(
+      true,
+    );
+    expect(
+      isOriginAllowed("https://shop.example.com", ["www.example.com"]),
+    ).toBe(false);
+    expect(isOriginAllowed("https://evil.co.uk", ["www.co.uk"])).toBe(false);
+  });
   it("rejects look-alikes and garbage", () => {
     expect(isOriginAllowed("https://evilexample.com", domains)).toBe(false);
     expect(isOriginAllowed("https://example.com.evil.io", domains)).toBe(false);

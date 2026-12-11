@@ -2,7 +2,6 @@ import { conversationState, messageSender } from "@askdesk/core";
 import { sql } from "kysely";
 import { isOriginAllowed } from "@/lib/settings/domains";
 import {
-  COPY,
   firstName,
   RATE_LIMIT_MESSAGES,
   RATE_LIMIT_WINDOW_SECONDS,
@@ -190,20 +189,27 @@ export async function listVisitorConversations(
 }
 
 export type PostMessageOutcome =
-  | { ok: true; conversationId: string; created: boolean }
+  | {
+      ok: true;
+      conversationId: string;
+      created: boolean;
+      /** The stored Visitor message. */
+      messageId: string;
+      /** The Conversation is in AI answering: run an Assistant turn for it. */
+      assistantTurn: boolean;
+    }
   | { ok: false; reason: "rate_limited" | "visitor_not_found" | "not_found" };
 
 /**
- * Saves a Visitor message (TECH-STACK §8 Flow B, minus the Assistant).
+ * Saves a Visitor message (TECH-STACK §8 Flow B, steps 1–3). The Assistant's
+ * turn runs afterwards, outside this transaction (`runAssistantTurn`).
  *
  * 1. Locks the Visitor row so concurrent sends from one Visitor serialize,
  *    then applies the per-Visitor rate limit (PRD §6 Limits).
  * 2. With an open `conversationId` of this Visitor's: appends. Waiting and
  *    Human stay put; the Assistant stays quiet.
- * 3. Otherwise (none, or Closed: never reopened) starts a new Conversation.
- *
- * The Assistant isn't available yet, so a Conversation that would be in AI
- * answering is handed off right away (PRD §5 Handoff, like "no Documents").
+ * 3. Otherwise (none, or Closed: never reopened) starts a new Conversation
+ *    in AI answering.
  */
 export async function postVisitorMessage(
   db: WorkspaceDb,
@@ -244,66 +250,44 @@ export async function postVisitorMessage(
     if (!conversation) return { ok: false, reason: "not_found" };
   }
 
-  let conversationId: string;
   let created = false;
-  if (conversation && conversation.state !== "closed") {
-    conversationId = conversation.id;
-    await insertMessage(db, conversationId, "visitor", input.body);
-    if (conversation.state === "ai_answering") {
-      await handOff(db, conversationId);
-    }
-  } else {
-    const row = await db
+  if (!conversation || conversation.state === "closed") {
+    conversation = await db
       .insertInto("conversations")
       .values({
         workspace_id: currentWorkspace,
         visitor_id: input.visitorId,
+        state: "ai_answering",
         created_at: tick,
         last_message_at: tick,
       })
-      .returning("id")
+      .returning(["id", "state"])
       .executeTakeFirstOrThrow();
-    conversationId = row.id;
     created = true;
-    await insertMessage(db, conversationId, "visitor", input.body);
-    await handOff(db, conversationId);
   }
+
+  const message = await db
+    .insertInto("messages")
+    .values({
+      workspace_id: currentWorkspace,
+      conversation_id: conversation.id,
+      sender: "visitor",
+      body: input.body,
+      created_at: tick,
+    })
+    .returning("id")
+    .executeTakeFirstOrThrow();
 
   await db
     .updateTable("conversations")
     .set({ last_message_at: tick })
-    .where("id", "=", conversationId)
+    .where("id", "=", conversation.id)
     .execute();
-  return { ok: true, conversationId, created };
-}
-
-/** AI answering → Waiting (forward only, guarded by the WHERE), with the handoff line and the Assistant's one line. */
-async function handOff(db: WorkspaceDb, conversationId: string) {
-  const updated = await db
-    .updateTable("conversations")
-    .set({ state: "waiting", handed_off_at: tick })
-    .where("id", "=", conversationId)
-    .where("state", "=", "ai_answering")
-    .executeTakeFirst();
-  if (Number(updated.numUpdatedRows) === 0) return;
-  await insertMessage(db, conversationId, "system", COPY.handoffSystem);
-  await insertMessage(db, conversationId, "assistant", COPY.handoffAssistant);
-}
-
-async function insertMessage(
-  db: WorkspaceDb,
-  conversationId: string,
-  sender: "visitor" | "system" | "assistant",
-  body: string,
-) {
-  await db
-    .insertInto("messages")
-    .values({
-      workspace_id: currentWorkspace,
-      conversation_id: conversationId,
-      sender,
-      body,
-      created_at: tick,
-    })
-    .execute();
+  return {
+    ok: true,
+    conversationId: conversation.id,
+    created,
+    messageId: message.id,
+    assistantTurn: conversation.state === "ai_answering",
+  };
 }

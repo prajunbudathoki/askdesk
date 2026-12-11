@@ -2,7 +2,7 @@ import type { DB } from "@db/types";
 import type { Kysely } from "kysely";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createFixture, dropFixture, rawDb } from "../../../test/db-helpers";
-import { COPY, RATE_LIMIT_MESSAGES } from "../widget/runtime/messages";
+import { RATE_LIMIT_MESSAGES } from "../widget/runtime/messages";
 import {
   getEmbedWorkspace,
   listVisitorConversations,
@@ -45,29 +45,30 @@ async function conversationRow(id: string) {
 }
 
 describe("postVisitorMessage", () => {
-  it("starts a Waiting Conversation with the three ordered messages", async () => {
+  it("starts a Conversation in AI answering and asks for an Assistant turn", async () => {
     const f = await fixture("closed");
     const result = await post(f.workspaceId, {
       visitorId: f.visitorId,
       body: "How do I export?",
     });
-    expect(result).toMatchObject({ ok: true, created: true });
+    expect(result).toMatchObject({
+      ok: true,
+      created: true,
+      assistantTurn: true,
+    });
     if (!result.ok) return;
 
     const row = await conversationRow(result.conversationId);
-    expect(row.state).toBe("waiting");
-    expect(row.handed_off_at).toBeInstanceOf(Date);
+    expect(row.state).toBe("ai_answering");
+    expect(row.handed_off_at).toBeNull();
     expect(row.visitor_id).toBe(f.visitorId);
 
     const [latest] = await list(f.workspaceId, f.visitorId);
     expect(latest.id).toBe(result.conversationId);
-    expect(latest.state).toBe("waiting");
-    expect(latest.messages.map((m) => [m.sender, m.body])).toEqual([
-      ["visitor", "How do I export?"],
-      ["system", COPY.handoffSystem],
-      ["assistant", COPY.handoffAssistant],
+    expect(latest.state).toBe("ai_answering");
+    expect(latest.messages.map((m) => [m.id, m.sender, m.body])).toEqual([
+      [result.messageId, "visitor", "How do I export?"],
     ]);
-    expect(latest.messages[2].name).toBe("Assistant");
   });
 
   it("appends to an open Conversation without changing its state", async () => {
@@ -78,10 +79,11 @@ describe("postVisitorMessage", () => {
         body: "One more thing",
         conversationId: f.conversationId,
       });
-      expect(result).toEqual({
+      expect(result).toMatchObject({
         ok: true,
         conversationId: f.conversationId,
         created: false,
+        assistantTurn: false,
       });
       expect((await conversationRow(f.conversationId)).state).toBe(state);
       const [c] = await list(f.workspaceId, f.visitorId);
@@ -189,6 +191,9 @@ describe("Visitor view", () => {
           conversation_id: f.conversationId,
           sender: "system",
           body: "Alex Kim took over",
+          // Explicit times: rows inserted together share now(), so order
+          // would fall back to random ids.
+          created_at: new Date(Date.now() + 1_000),
         },
         {
           workspace_id: f.workspaceId,
@@ -197,6 +202,7 @@ describe("Visitor view", () => {
           teammate_id: "teammate-secret-id",
           teammate_name: "Alex Kim",
           body: "Hi!",
+          created_at: new Date(Date.now() + 2_000),
         },
       ])
       .execute();

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { io } from "next/cache";
 import { headers } from "next/headers";
 import { Suspense } from "react";
 import { WidgetApp } from "@/components/widget/widget-app";
@@ -46,6 +47,8 @@ async function Embed({
   if (!origin || !isPlausibleWorkspaceId(workspaceId))
     return <WidgetDisabled />;
 
+  // Per-request work (DB connection, signed grant): keep it out of prerender.
+  await io();
   // RLS scopes these reads to the Workspace in the URL; it is not trusted for
   // anything else. Only an existing Workspace with a matching origin starts.
   const workspace = await withWorkspace(workspaceId, async (db) => {

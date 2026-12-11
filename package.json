@@ -17,7 +17,8 @@
     "db:new": "dbmate --migrations-dir db/migrations new",
     "db:types": "kysely-codegen --env-file apps/web/.env.local --url \"env(SYSTEM_DATABASE_URL)\" --dialect postgres --include-pattern \"public.*\" --exclude-pattern \"public.schema_migrations\" --out-file db/types.ts",
     "db:seed": "node --env-file=apps/web/.env.local --experimental-strip-types db/seed.mts",
-    "test:db": "vitest run --config vitest.db.config.mts"
+    "test:db": "vitest run --config vitest.db.config.mts",
+    "eval": "node --env-file-if-exists=apps/web/.env.local --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/eval.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",

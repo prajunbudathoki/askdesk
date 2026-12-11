@@ -10,9 +10,11 @@
   },
   "dependencies": {
     "@askdesk/core": "workspace:*",
+    "@askdesk/knowledge": "workspace:*",
     "@aws-sdk/client-s3": "^3.1187.0",
     "@aws-sdk/s3-request-presigner": "^3.1187.0",
     "@base-ui/react": "^1.9.0",
+    "@google/genai": "^3.9.0",
     "@neon/ai-sdk-provider": "^1.8.0",
     "@neon/auth": "^0.8.2",
     "@neondatabase/serverless": "^1.2.2",

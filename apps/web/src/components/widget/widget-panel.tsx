@@ -23,6 +23,7 @@ import {
   Disclosure,
   SystemLine,
   TeammateBubble,
+  TypingLine,
   VisitorBubble,
   WidgetHeader,
 } from "./parts";
@@ -39,6 +40,7 @@ export function WidgetPanel({
   onAccent,
   fullScreen,
   conversations,
+  assistantTyping,
   status,
   onRetryLoad,
   onSend,
@@ -49,6 +51,8 @@ export function WidgetPanel({
   fullScreen: boolean;
   /** Newest first, as the API returns them. */
   conversations: VisitorConversation[];
+  /** The Assistant is working on a reply to the latest Visitor message. */
+  assistantTyping: boolean;
   status: PanelStatus;
   onRetryLoad: () => void;
   onSend: (body: string, conversationId?: string) => Promise<SendResult>;
@@ -69,7 +73,7 @@ export function WidgetPanel({
   useLayoutEffect(() => {
     const el = threadRef.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [messageCount, pending, status]);
+  }, [messageCount, pending, status, assistantTyping]);
 
   // A new Conversation starts once the Visitor's message lands.
   useEffect(() => {
@@ -138,6 +142,9 @@ export function WidgetPanel({
             {pending}
             <span className="sr-only"> (sending)</span>
           </VisitorBubble>
+        )}
+        {assistantTyping && pending === null && (
+          <TypingLine name={settings.assistantName} />
         )}
         {status === "loading" && (
           <span className="flex items-center gap-2 self-center text-muted-foreground text-xs">

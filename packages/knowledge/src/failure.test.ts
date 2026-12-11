@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { FAILURE_REASONS, failureFor, IngestFailure } from "./failure";
+import { FAILURE_REASONS, failureFor, ProcessingFailure } from "./failure";
 
 describe("failureFor", () => {
-  it("keeps an IngestFailure's reason", () => {
-    const f = failureFor(new IngestFailure("too_large"));
+  it("keeps a ProcessingFailure's reason", () => {
+    const f = failureFor(new ProcessingFailure("too_large"));
     expect(f.code).toBe("too_large");
     expect(f.message).toBe("The file is larger than 10 MB.");
   });

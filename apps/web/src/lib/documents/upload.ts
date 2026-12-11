@@ -7,14 +7,7 @@ export const DOCUMENT_NAME_MAX = 255;
 
 export const LIMITS_LINE = `PDF, Word, Markdown or text · up to 10 MB · ${DOCUMENTS_MAX} Documents`;
 
-/** Lifecycle written by the dashboard (`uploading`) and the ingest function. */
-export const documentStatus = z.enum([
-  "uploading",
-  "processing",
-  "ready",
-  "failed",
-]);
-export type DocumentStatus = z.infer<typeof documentStatus>;
+export { type DocumentStatus, documentStatus } from "@askdesk/core";
 
 /** Failure line when the browser's upload never reached storage. */
 export const UPLOAD_DIDNT_FINISH =
@@ -103,7 +96,7 @@ export function checkUpload(input: UploadInput): UploadCheck {
   return { ok: true, name, size: input.size, contentType: CONTENT_TYPES[ext] };
 }
 
-/** Object key agreed with the ingest function. */
+/** Where a Document's file lives in object storage (TECH-STACK §9). */
 export function documentObjectKey(
   workspaceId: string,
   documentId: string,

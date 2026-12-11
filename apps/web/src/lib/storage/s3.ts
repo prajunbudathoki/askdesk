@@ -1,6 +1,7 @@
 import "server-only";
 import {
   DeleteObjectCommand,
+  GetObjectCommand,
   HeadObjectCommand,
   PutObjectCommand,
   S3Client,
@@ -78,12 +79,29 @@ export async function headObject(
       contentType: head.ContentType ?? null,
     };
   } catch (err) {
-    if (
-      err instanceof S3ServiceException &&
-      (err.$metadata.httpStatusCode === 404 || err.name === "NotFound")
-    ) {
-      return null;
-    }
+    if (isNotFound(err)) return null;
     throw err;
   }
+}
+
+/** The whole object's bytes, or null when there is none. */
+export async function getObjectBytes(key: string): Promise<Uint8Array | null> {
+  try {
+    const object = await s3().send(
+      new GetObjectCommand({ Bucket: bucket(), Key: key }),
+    );
+    return object.Body ? await object.Body.transformToByteArray() : null;
+  } catch (err) {
+    if (isNotFound(err)) return null;
+    throw err;
+  }
+}
+
+function isNotFound(err: unknown): boolean {
+  return (
+    err instanceof S3ServiceException &&
+    (err.$metadata.httpStatusCode === 404 ||
+      err.name === "NotFound" ||
+      err.name === "NoSuchKey")
+  );
 }

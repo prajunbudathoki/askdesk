@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 import { getTeammate, type Teammate } from "@/lib/auth/teammate";
 import {
@@ -12,6 +13,11 @@ import {
   setDocumentStatus,
 } from "@/lib/db/queries/documents";
 import { withWorkspace } from "@/lib/db/with-workspace";
+import { displayStatus } from "@/lib/documents/display";
+import {
+  claimForProcessing,
+  processClaimedDocument,
+} from "@/lib/documents/process";
 import {
   checkUpload,
   DOCUMENTS_MAX,
@@ -19,7 +25,7 @@ import {
   UPLOAD_DIDNT_FINISH,
   uploadInputSchema,
 } from "@/lib/documents/upload";
-import { deleteObject, headObject, presignUpload } from "@/lib/storage/s3";
+import { deleteObject, presignUpload } from "@/lib/storage/s3";
 
 type Failure = { ok: false; error: string };
 export type DocumentActionResult = { ok: true } | Failure;
@@ -32,13 +38,7 @@ const ERRORS = {
   notFound: "That Document no longer exists. Refresh the page.",
   failed: "Something went wrong. Try again.",
   limit: `You've reached ${DOCUMENTS_MAX} Documents. Delete one to upload another.`,
-  processingUnavailable: "Processing isn't available right now.",
-  fileMissing: "The stored file is missing. Upload the file again.",
 } as const;
-
-// Retry fires the request and moves on: processing can take minutes and the
-// list polls for the result.
-const INGEST_START_TIMEOUT_MS = 3_000;
 
 const documentId = z.uuid();
 
@@ -58,7 +58,7 @@ function revalidateDashboard() {
 
 /**
  * Records a new Document (`uploading`) and returns a presigned PUT URL. The
- * object's arrival starts processing in the ingest function.
+ * uploader calls `completeUpload` once its PUT succeeds.
  */
 export async function createUpload(input: {
   name: string;
@@ -169,7 +169,35 @@ export async function deleteDocumentAction(
   return { ok: true };
 }
 
-/** Reprocesses a failed Document's stored file in the ingest function. */
+/**
+ * The browser's PUT succeeded: start processing. Answers at once; processing
+ * runs after the response (`after`), and the list polls for the result.
+ */
+export async function completeUpload(
+  id: string,
+): Promise<DocumentActionResult> {
+  if (!documentId.safeParse(id).success) {
+    return { ok: false, error: ERRORS.notFound };
+  }
+  const auth = await requireTeammate();
+  if (!auth.ok) return auth;
+  const { workspaceId } = auth.teammate;
+  try {
+    const doc = await withWorkspace(workspaceId, (db) => getDocument(db, id));
+    if (!doc) return { ok: false, error: ERRORS.notFound };
+    // Already started (a double call) or finished: nothing to do.
+    if (doc.status !== "uploading") return { ok: true };
+    const claimed = await claimForProcessing(workspaceId, id);
+    if (claimed) after(() => processClaimedDocument(workspaceId, claimed));
+  } catch (err) {
+    console.error("[documents] completeUpload failed", err);
+    return { ok: false, error: ERRORS.failed };
+  }
+  revalidateDashboard();
+  return { ok: true };
+}
+
+/** Reprocesses a failed (or stopped) Document's stored file. */
 export async function retryDocument(id: string): Promise<DocumentActionResult> {
   if (!documentId.safeParse(id).success) {
     return { ok: false, error: ERRORS.notFound };
@@ -178,86 +206,18 @@ export async function retryDocument(id: string): Promise<DocumentActionResult> {
   if (!auth.ok) return auth;
   const { workspaceId } = auth.teammate;
 
-  const functionUrl = process.env.INGEST_FUNCTION_URL?.replace(/\/+$/, "");
-  const secret = process.env.INGEST_SECRET;
-  if (!functionUrl || !secret) {
-    console.error(
-      "[documents] retry: INGEST_FUNCTION_URL or INGEST_SECRET unset",
-    );
-    return { ok: false, error: ERRORS.processingUnavailable };
-  }
-
   try {
     const doc = await withWorkspace(workspaceId, (db) => getDocument(db, id));
     if (!doc) return { ok: false, error: ERRORS.notFound };
-    if (doc.status !== "failed") return { ok: true };
+    const display = displayStatus(doc, new Date());
+    if (display.kind !== "failed" || !display.canRetry) return { ok: true };
 
-    const key = documentObjectKey(workspaceId, id);
-    if (!(await headObject(key))) {
-      await withWorkspace(workspaceId, (db) =>
-        setDocumentStatus(db, id, {
-          status: "failed",
-          error: UPLOAD_DIDNT_FINISH,
-        }),
-      );
-      revalidateDashboard();
-      return { ok: false, error: ERRORS.fileMissing };
-    }
-
-    const moved = await withWorkspace(workspaceId, (db) =>
-      setDocumentStatus(db, id, { status: "processing" }, ["failed"]),
-    );
-    if (!moved) return { ok: true };
-    revalidateDashboard();
-
-    const started = await startReprocessing(functionUrl, secret, {
-      workspaceId,
-      documentId: id,
-    });
-    if (!started) {
-      await withWorkspace(workspaceId, (db) =>
-        setDocumentStatus(
-          db,
-          id,
-          { status: "failed", error: doc.error ?? "Processing failed." },
-          ["processing"],
-        ),
-      );
-      return { ok: false, error: "Processing couldn't start. Try again." };
-    }
-    return { ok: true };
+    const claimed = await claimForProcessing(workspaceId, id);
+    if (claimed) after(() => processClaimedDocument(workspaceId, claimed));
   } catch (err) {
     console.error("[documents] retry failed", err);
     return { ok: false, error: ERRORS.failed };
   }
-}
-
-/** True once the function accepted the job, or is still working on it. */
-async function startReprocessing(
-  functionUrl: string,
-  secret: string,
-  body: { workspaceId: string; documentId: string },
-): Promise<boolean> {
-  try {
-    const res = await fetch(`${functionUrl}/reprocess`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${secret}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(INGEST_START_TIMEOUT_MS),
-    });
-    if (!res.ok) {
-      console.error("[documents] reprocess rejected", {
-        status: res.status,
-        documentId: body.documentId,
-      });
-    }
-    return res.ok;
-  } catch (err) {
-    if (err instanceof DOMException && err.name === "TimeoutError") return true;
-    console.error("[documents] reprocess request failed", err);
-    return false;
-  }
+  revalidateDashboard();
+  return { ok: true };
 }

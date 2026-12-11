@@ -53,7 +53,8 @@ export const domainInputSchema = z
 
 /**
  * Whether a page on `origin` may load the widget: localhost always, otherwise
- * the host equals an Allowed domain or is a subdomain of one.
+ * the host equals an Allowed domain or is a subdomain of one; a `www.`
+ * domain also allows its bare parent.
  */
 export function isOriginAllowed(
   origin: string,
@@ -67,5 +68,12 @@ export function isOriginAllowed(
   }
   if (host === ALWAYS_ALLOWED || host === "127.0.0.1" || host === "[::1]")
     return true;
-  return domains.some((d) => host === d || host.endsWith(`.${d}`));
+  return domains.some(
+    (d) =>
+      host === d ||
+      host.endsWith(`.${d}`) ||
+      // "www.example.com" also allows the bare "example.com" (exact only:
+      // stripping "www." blindly could widen "www.co.uk" to all of "co.uk").
+      (d.startsWith("www.") && host === d.slice(4)),
+  );
 }

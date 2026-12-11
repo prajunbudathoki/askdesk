@@ -3,7 +3,9 @@ import {
   type DocumentRecord,
   displayStatus,
   formatSize,
+  PROCESSING_STOPPED,
   passagesLabel,
+  STALE_PROCESSING_MS,
   STALE_UPLOAD_MS,
   toDisplayDocuments,
 } from "./display";
@@ -23,6 +25,7 @@ function doc(overrides: Partial<DocumentRecord>): DocumentRecord {
     error: null,
     passageCount: 4,
     createdAt: ago(MIN),
+    processedAt: null,
     ...overrides,
   };
 }
@@ -49,13 +52,40 @@ describe("displayStatus", () => {
     ).toEqual({ kind: "failed", reason: UPLOAD_DIDNT_FINISH, canRetry: false });
   });
 
-  it("never times out processing", () => {
+  it("times out processing only after 15 minutes without progress", () => {
+    const stopped = {
+      kind: "failed",
+      reason: PROCESSING_STOPPED,
+      canRetry: true,
+    };
+    // Recent progress keeps an old Document processing.
     expect(
       displayStatus(
-        doc({ status: "processing", createdAt: ago(60 * MIN) }),
+        doc({
+          status: "processing",
+          createdAt: ago(60 * MIN),
+          processedAt: ago(STALE_PROCESSING_MS),
+        }),
         now,
       ),
     ).toEqual({ kind: "processing" });
+    expect(
+      displayStatus(
+        doc({
+          status: "processing",
+          createdAt: ago(60 * MIN),
+          processedAt: ago(STALE_PROCESSING_MS + 1),
+        }),
+        now,
+      ),
+    ).toEqual(stopped);
+    // Without a progress mark, the upload time counts.
+    expect(
+      displayStatus(
+        doc({ status: "processing", createdAt: ago(STALE_PROCESSING_MS + 1) }),
+        now,
+      ),
+    ).toEqual(stopped);
   });
 
   it("carries the Passage count and the failure reason", () => {

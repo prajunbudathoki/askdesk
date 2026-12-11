@@ -33,6 +33,11 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
+// The widget's routes (/widget.js, /embed/*, /api/widget/*) run on customers'
+// sites for anonymous Visitors: they verify embed grants and Visitor tokens
+// themselves, so no Teammate session code runs for them.
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon\\.svg$).*)"],
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|icon\\.svg$|widget\\.js$|embed/|api/widget/).*)",
+  ],
 };

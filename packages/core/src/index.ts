@@ -59,3 +59,5 @@ export const messageSource = z.object({
   deleted: z.boolean().optional(),
 });
 export type MessageSource = z.infer<typeof messageSource>;
+export * from "./ai";
+export * from "./prompts";
